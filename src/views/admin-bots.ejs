@@ -1,0 +1,85 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/admin-sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Manage Bots</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/admin/bot-requests" class="btn btn-secondary">Bot Requests</a>
+      </div>
+    </div>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="users-meta"><%= bots.length %> bot<%= bots.length === 1 ? '' : 's' %> in the catalog</div>
+
+    <% if (!bots.length) { %>
+      <div class="empty-state">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="34" height="34"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>
+        <h3>No bots yet</h3>
+        <p style="color:var(--text-faint);font-size:13px;margin-top:6px">Approve requests from <a href="/admin/bot-requests" style="color:var(--accent)">Bot Requests</a> to add bots here.</p>
+      </div>
+    <% } %>
+
+    <% bots.forEach(function(bot) { %>
+      <% var statusLabel = bot.banned ? 'Banned' : (bot.available ? 'Active' : 'Unavailable'); %>
+      <% var statusDot = bot.banned ? 'status-dot-red' : (bot.available ? 'status-dot-green' : 'status-dot-gray'); %>
+      <div class="bot-row-card">
+        <div class="bot-row-top">
+          <div class="bot-row-left">
+            <div class="bot-icon <%= bot.cssClass %>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg><span class="bot-icon-letter"><%= bot.initial %></span></div>
+            <div class="bot-row-meta">
+              <div class="app-name"><%= bot.name %><% if (bot.custom) { %> <span class="badge badge-pending" style="margin-left:6px;vertical-align:1px">Custom URL</span><% } %></div>
+              <div class="bot-slug"><%= bot.owner %>/<%= bot.repo %> · <%= bot.branch %> · <code><%= bot.slug %></code></div>
+            </div>
+          </div>
+          <span class="status-pill">
+            <span class="status-dot <%= statusDot %>"></span>
+            <%= statusLabel %>
+          </span>
+        </div>
+
+        <% if (bot.tagline) { %><p style="font-size:12.5px;color:var(--text-dim);margin:10px 0 0"><%= bot.tagline %></p><% } %>
+        <p style="font-size:12px;color:var(--text-faint);margin:6px 0 0"><%= bot.costCoins %> JC to deploy</p>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border-soft)">
+          <% if (bot.banned) { %>
+            <form method="POST" action="/admin/bots/<%= bot.id %>/unban">
+              <button type="submit" class="btn btn-secondary" style="width:auto;padding:9px 16px;font-size:13px">Unban</button>
+            </form>
+          <% } else { %>
+            <form method="POST" action="/admin/bots/<%= bot.id %>/ban" class="confirm-ban-bot">
+              <button type="submit" class="btn btn-ghost" style="width:auto;padding:9px 16px;font-size:13px;color:var(--danger)">Ban</button>
+            </form>
+          <% } %>
+
+          <form method="POST" action="/admin/bots/<%= bot.id %>/availability">
+            <input type="hidden" name="available" value="<%= bot.available ? '0' : '1' %>">
+            <button type="submit" class="btn btn-secondary" style="width:auto;padding:9px 16px;font-size:13px"><%= bot.available ? 'Mark unavailable' : 'Mark available' %></button>
+          </form>
+
+          <form method="POST" action="/admin/bots/<%= bot.id %>/delete" class="confirm-delete-bot" style="margin-left:auto">
+            <button type="submit" class="btn btn-ghost" style="width:auto;padding:9px 16px;font-size:13px;color:var(--danger)">Delete</button>
+          </form>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.confirm-delete-bot').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      if (!confirm('Delete this bot from the catalog? Existing deployments of it keep running, but no one will be able to deploy it again unless it\'s re-added. This cannot be undone.')) e.preventDefault();
+    });
+  });
+  document.querySelectorAll('.confirm-ban-bot').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      if (!confirm('Ban this bot? It will show as unavailable to users immediately.')) e.preventDefault();
+    });
+  });
+</script>
+<%- include('partials/foot') %>

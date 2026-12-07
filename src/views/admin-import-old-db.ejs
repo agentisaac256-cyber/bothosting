@@ -1,0 +1,213 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/admin-sidebar') %>
+  <div class="main-content" style="padding-bottom:90px">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Import Data</h1>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px;color:var(--text-faint);font-size:13px">
+      Move your accounts, coins, bots, deployments, payments, tickets and settings from an old database into this one
+      (<code><%= target %></code>). It <strong>merges</strong>: nothing already here is deleted or overwritten,
+      the same person is never duplicated, and it is safe to run again.
+    </p>
+
+    <div class="dash-panel" style="margin-bottom:16px;font-size:13px;line-height:1.7">
+      <b>This database right now</b><br>
+      <% if (dbInfo.engine === 'postgres') { %>
+      Database: <b>PostgreSQL</b> <code><%= dbInfo.path %></code> — <b style="color:#16a34a">data survives deploys</b><br>
+      <% } else { %>
+      File: <code><%= dbInfo.path %></code><br>
+      Volume attached: <b style="color:<%= persistent ? '#16a34a' : '#dc2626' %>"><%= persistent ? 'Yes — data survives deploys' : 'NO — data is erased on every deploy' %></b><br>
+      <% } %>
+      Contains: <b><%= dbInfo.users %></b> users · <b><%= dbInfo.bots %></b> bots · <b><%= dbInfo.payments %></b> payments<br>
+      <%= dbInfo.engine === 'postgres' ? '' : dbInfo.loadedBytes > 0 ? 'At the last start it loaded ' + Math.round(dbInfo.loadedBytes / 1024) + ' KB from the saved file.' : 'At the last start it found NO saved file (a brand-new empty database).' %>
+    </div>
+
+    <% if (dbInfo.engine !== 'postgres' && !persistent) { %>
+      <div class="alert alert-error" style="margin-bottom:16px">
+        No Railway Volume is attached, so this database file is erased on every redeploy. Add a Volume
+        (your service → Settings → Volumes, mount path <code>/data</code>) <strong>before</strong> importing.
+      </div>
+    <% } %>
+
+    <div class="dash-panel" style="margin-bottom:20px">
+      <h3 style="margin-top:0">1. Choose where the old data is</h3>
+
+      <label style="display:block;margin:10px 0 6px;font-size:13px;color:var(--text-dim)">Source</label>
+      <select id="srcKind" style="max-width:100%;width:420px">
+        <% saved.forEach(function (s) { %>
+          <option value="<%= s.value %>">Old database — <%= s.label %></option>
+        <% }) %>
+        <option value="custom">Another database (paste a URL)…</option>
+        <option value="file">Backup file (.json)…</option>
+      </select>
+
+      <div id="urlRow" style="display:none;margin-top:12px">
+        <input type="password" id="srcUrl" autocomplete="off" placeholder="postgresql://user:password@host/dbname" style="width:100%;max-width:520px">
+        <div style="color:var(--text-faint);font-size:12px;margin-top:4px">Used once for this run and never stored.</div>
+      </div>
+      <div id="fileRow" style="display:none;margin-top:12px">
+        <input type="file" id="srcFile" accept=".json,application/json">
+      </div>
+
+      <div style="margin-top:16px">
+        <button type="button" class="btn btn-primary" id="previewBtn">Preview (changes nothing)</button>
+      </div>
+    </div>
+
+    <div id="resultPanel" class="dash-panel" style="margin-bottom:20px;display:none">
+      <h3 style="margin-top:0" id="resultTitle">Result</h3>
+      <div id="progressLine" style="color:var(--text-faint);font-size:13px;margin-bottom:10px"></div>
+      <div id="resultBody"></div>
+    </div>
+
+    <div id="importPanel" class="dash-panel" style="margin-bottom:20px;display:none">
+      <h3 style="margin-top:0">2. Run the import</h3>
+      <p style="color:var(--text-faint);font-size:13px">
+        Runs the exact merge shown above, in one transaction — if anything fails, nothing is written. The old database is never touched.
+        Login sessions are not copied, so people just log in again.
+      </p>
+      <label for="confirmInput" style="display:block;font-size:13px;color:var(--text-dim);margin:14px 0 6px">Type <strong>IMPORT</strong> to confirm:</label>
+      <input type="text" id="confirmInput" placeholder="IMPORT" style="max-width:220px;margin-bottom:14px"><br>
+      <button type="button" class="btn btn-primary" id="runBtn" disabled>Run import</button>
+    </div>
+
+    <div class="dash-panel">
+      <h3 style="margin-top:0">Backup</h3>
+      <p style="color:var(--text-faint);font-size:13px">
+        Download everything in <em>this</em> database as one file. It can be restored here later with “Backup file” above —
+        so you're never stuck behind a host's quota again. Contains user data and password hashes: keep it private.
+      </p>
+      <a class="btn btn-primary" href="/admin/backup/download">Download backup (JSON)</a>
+      <% if (dbInfo.engine !== 'postgres') { %><a class="btn btn-secondary" href="/admin/backup/database-file" style="margin-left:8px">Download database file</a><% } %>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var srcKind = document.getElementById('srcKind');
+    var urlRow = document.getElementById('urlRow');
+    var fileRow = document.getElementById('fileRow');
+    var previewBtn = document.getElementById('previewBtn');
+    var runBtn = document.getElementById('runBtn');
+    var confirmInput = document.getElementById('confirmInput');
+    var panel = document.getElementById('resultPanel');
+    var importPanel = document.getElementById('importPanel');
+    var body = document.getElementById('resultBody');
+    var title = document.getElementById('resultTitle');
+    var progressLine = document.getElementById('progressLine');
+    var timer = null;
+    var previewOk = false;
+
+    function esc(t) { var d = document.createElement('div'); d.textContent = String(t); return d.innerHTML; }
+
+    function sync() {
+      urlRow.style.display = srcKind.value === 'custom' ? '' : 'none';
+      fileRow.style.display = srcKind.value === 'file' ? '' : 'none';
+      importPanel.style.display = 'none';
+      previewOk = false;
+    }
+    srcKind.addEventListener('change', sync);
+    sync();
+
+    confirmInput.addEventListener('input', function () {
+      runBtn.disabled = !previewOk || confirmInput.value.trim() !== 'IMPORT';
+    });
+
+    function form(kind) {
+      var fd = new FormData();
+      fd.append('source', srcKind.value);
+      fd.append('kind', kind);
+      if (srcKind.value === 'custom') fd.append('url', document.getElementById('srcUrl').value);
+      if (srcKind.value === 'file') {
+        var f = document.getElementById('srcFile').files[0];
+        if (f) fd.append('backup', f);
+      }
+      if (kind === 'import') fd.append('confirm', confirmInput.value);
+      return fd;
+    }
+
+    function render(job) {
+      panel.style.display = '';
+      var isImport = job.kind === 'import';
+      title.textContent = (isImport ? 'Import' : 'Preview') + ' — ' + job.source;
+
+      if (job.status === 'running') {
+        var p = job.progress;
+        progressLine.textContent = p ? 'Working on ' + p.table + ' (' + p.done + ' / ' + p.total + ')…' : 'Connecting…';
+        return;
+      }
+      if (timer) { clearInterval(timer); timer = null; }
+      progressLine.textContent = '';
+      previewBtn.disabled = false;
+
+      if (job.status === 'error') {
+        body.innerHTML = '<div class="alert alert-error">' + esc(job.error) + '</div>';
+        runBtn.textContent = 'Run import';
+        return;
+      }
+
+      var rows = job.output.tables.map(function (t) {
+        return '<tr><td>' + esc(t.table) + '</td><td>' + t.source + '</td><td><strong>' + t.added + '</strong></td><td>' +
+          (t.matched + t.updated) + '</td><td>' + t.orphaned + '</td></tr>';
+      }).join('');
+      var added = job.output.tables.reduce(function (s, t) { return s + t.added; }, 0);
+      var renum = job.output.tables.reduce(function (s, t) { return s + t.renumbered; }, 0);
+      var orph = job.output.tables.reduce(function (s, t) { return s + t.orphaned; }, 0);
+      var ign = Object.keys(job.output.ignoredColumns || {}).map(function (k) { return k + ': ' + job.output.ignoredColumns[k].join(', '); });
+
+      var msg = isImport
+        ? '<div class="alert alert-success">Import complete — ' + added + ' row(s) added. No restart needed.</div>'
+        : '<div class="alert alert-success">Preview only — nothing was changed. An import now would add ' + added + ' row(s).</div>';
+      body.innerHTML = msg +
+        '<div style="overflow-x:auto"><table class="users-table"><thead><tr><th>Table</th><th>In old data</th><th>Added</th><th>Already here</th><th>Skipped*</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p style="color:var(--text-faint);font-size:12px;margin-top:10px">' +
+        (renum ? renum + ' row(s) got a new ID because theirs was taken here (links were updated). ' : '') +
+        '*Skipped = belongs to an account that is not in the old data' + (orph ? ' (' + orph + ')' : '') + '.' +
+        (ign.length ? ' Columns the old data has but this version doesn\'t were ignored — ' + esc(ign.join('; ')) + '.' : '') + '</p>';
+
+      if (!isImport) {
+        previewOk = added > 0;
+        importPanel.style.display = previewOk ? '' : 'none';
+        if (!previewOk) body.innerHTML += '<div class="alert alert-error" style="margin-top:10px">Nothing new to import.</div>';
+        runBtn.disabled = !previewOk || confirmInput.value.trim() !== 'IMPORT';
+      } else {
+        importPanel.style.display = 'none';
+      }
+    }
+
+    function poll() {
+      fetch('/admin/import-old-db/status').then(function (r) { return r.json(); }).then(function (d) {
+        if (d.job) render(d.job);
+      }).catch(function () {});
+    }
+
+    function start(kind) {
+      previewBtn.disabled = true; runBtn.disabled = true;
+      panel.style.display = ''; body.innerHTML = ''; progressLine.textContent = 'Starting…';
+      fetch('/admin/import-old-db/start', { method: 'POST', body: form(kind) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            body.innerHTML = '<div class="alert alert-error">' + esc(res.d.error || 'Failed.') + '</div>';
+            progressLine.textContent = ''; previewBtn.disabled = false;
+            return;
+          }
+          if (timer) clearInterval(timer);
+          timer = setInterval(poll, 1000);
+          poll();
+        })
+        .catch(function () {
+          body.innerHTML = '<div class="alert alert-error">Request failed — check your connection.</div>';
+          previewBtn.disabled = false;
+        });
+    }
+
+    previewBtn.addEventListener('click', function () { start('preview'); });
+    runBtn.addEventListener('click', function () { runBtn.textContent = 'Importing…'; start('import'); });
+  })();
+</script>
+<%- include('partials/foot') %>

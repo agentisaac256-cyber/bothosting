@@ -1,0 +1,59 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Logs</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/my-bots" class="btn btn-ghost">← My Bots</a>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:16px"><span class="mono"><%= deployment.app_name %></span> — recent output from your bot. Handy for checking it paired correctly or spotting errors.</p>
+
+    <div class="logs-toolbar">
+      <button type="button" class="btn btn-ghost" id="logsRefresh">Refresh</button>
+      <label class="logs-live"><input type="checkbox" id="logsLive" checked> Live (every 5s)</label>
+      <button type="button" class="btn btn-ghost" id="logsCopy">Copy</button>
+      <span class="logs-status" id="logsStatus">Loading…</span>
+    </div>
+    <pre class="logs-box" id="logsBox">Loading logs…</pre>
+  </div>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('logsBox');
+    var statusEl = document.getElementById('logsStatus');
+    var live = document.getElementById('logsLive');
+    var url = '/my-bots/<%= deployment.id %>/logs.json?lines=200';
+    var timer = null, busy = false;
+
+    function load() {
+      if (busy) return;
+      busy = true;
+      fetch(url, { credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          busy = false;
+          if (!res.ok) { statusEl.textContent = res.d.error || 'Could not load logs.'; return; }
+          var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+          box.textContent = res.d.logs || 'No output yet.';
+          if (nearBottom) box.scrollTop = box.scrollHeight;
+          statusEl.textContent = 'Updated ' + new Date(res.d.fetchedAt).toLocaleTimeString();
+        })
+        .catch(function () { busy = false; statusEl.textContent = 'Connection problem — retrying…'; });
+    }
+    function schedule() {
+      clearInterval(timer);
+      if (live.checked) timer = setInterval(function () { if (!document.hidden) load(); }, 5000);
+    }
+    live.addEventListener('change', schedule);
+    document.getElementById('logsRefresh').addEventListener('click', load);
+    document.getElementById('logsCopy').addEventListener('click', function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(box.textContent).then(function () { statusEl.textContent = 'Copied.'; });
+    });
+    load(); schedule();
+  })();
+</script>
+<%- include('partials/foot') %>

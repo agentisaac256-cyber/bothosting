@@ -1,0 +1,24 @@
+<%- include('partials/head') %>
+<div style="max-width:640px;margin:0 auto;padding:36px 18px">
+  <a href="/" class="brand" style="display:inline-flex;margin-bottom:22px"><img src="/images/logo.jpg" alt="" class="brand-mark-img"><%= siteName %><span class="dot">.</span></a>
+  <h1>Platform status</h1>
+  <p>Live checks, refreshed about once a minute.</p>
+
+  <div class="dash-panel">
+    <% checks.forEach(function (c) { %>
+      <div class="status-row">
+        <span class="status-dot <%= c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'unk' %>"></span>
+        <span class="status-name"><%= c.name %></span>
+        <span class="status-note"><%= c.note %></span>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="start-grid" style="margin-top:14px">
+    <div class="mb-stat"><span class="mb-stat-label">Bots running now</span><span class="mb-stat-value"><%= counts.activeDeployments %></span></div>
+    <div class="mb-stat"><span class="mb-stat-label">Verified builders</span><span class="mb-stat-value"><%= counts.users %></span></div>
+  </div>
+  <p class="hint" style="margin-top:12px">Last checked <span id="checkedAt"></span>. <a href="/">Back to home</a></p>
+</div>
+<script>document.getElementById('checkedAt').textContent = new Date(<%= checkedAt %>).toLocaleTimeString();</script>
+<%- include('partials/foot') %>

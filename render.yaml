@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: jexhost
+    runtime: node
+    buildCommand: yarn install --production=false && yarn build
+    startCommand: yarn start

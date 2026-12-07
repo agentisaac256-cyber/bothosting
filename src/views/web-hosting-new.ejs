@@ -1,0 +1,203 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Host a site</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/web-hosting" class="btn btn-ghost">← Web Hosting</a>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px">Signed in to GitHub as <b>@<%= githubLogin %></b>. Choose a public repo — it needs an <code>app.json</code> at its root.</p>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+    <% if (loadError) { %>
+      <div class="alert alert-error"><%= loadError %> <a href="/web-hosting/connect" style="color:inherit;text-decoration:underline">Reconnect</a></div>
+    <% } %>
+
+    <form method="POST" action="/web-hosting/deploy" id="hostForm">
+      <input type="hidden" name="owner" id="fOwner">
+      <input type="hidden" name="repo" id="fRepo">
+
+      <div class="dash-panel">
+        <div class="dash-panel-title">1 · Choose a repository</div>
+        <% if (!repos.length && !loadError) { %>
+          <p>No public repositories found on your GitHub account.</p>
+        <% } %>
+        <div class="repo-list" id="repoList">
+          <% repos.forEach(function (r) { %>
+            <div class="repo-item" id="repo-<%= r.name %>">
+              <button type="button" class="repo-row <%= r.hasAppJson ? '' : 'nojson' %>" data-owner="<%= r.owner %>" data-repo="<%= r.name %>" data-json="<%= r.hasAppJson ? '1' : '' %>">
+                <span class="repo-radio"></span>
+                <span class="repo-main">
+                  <span class="repo-name"><%= r.fullName %></span>
+                  <% if (r.description) { %><span class="repo-desc"><%= r.description %></span><% } %>
+                </span>
+                <span class="repo-tag <%= r.hasAppJson ? 'ok' : 'no' %>"><%= r.hasAppJson ? 'app.json ✓' : 'add app.json' %></span>
+              </button>
+
+              <% if (!r.hasAppJson && r.templates) { %>
+                <div class="appjson-panel" hidden>
+                  <p class="appjson-lead"><b>This repo needs an <code>app.json</code> first.</b> It's the file the host reads to build your site. Add it to the root of <b><%= r.fullName %></b> (branch <code><%= r.branch %></code>), then come back and check again.</p>
+
+                  <div class="appjson-tabs">
+                    <button type="button" class="appjson-tab active" data-kind="node">Node.js site</button>
+                    <button type="button" class="appjson-tab" data-kind="static">Plain HTML site</button>
+                  </div>
+
+                  <div class="appjson-kind" data-kind="node">
+                    <div class="appjson-file">app.json</div>
+                    <pre class="appjson-code"><%= r.templates.node %></pre>
+                    <div class="appjson-actions">
+                      <button type="button" class="btn btn-ghost js-copy-json" data-text="<%= r.templates.node %>">Copy</button>
+                      <a class="btn btn-secondary" target="_blank" rel="noopener" href="https://github.com/<%= r.owner %>/<%= r.name %>/new/<%= r.branch %>?filename=app.json&value=<%= encodeURIComponent(r.templates.node) %>">Create it on GitHub</a>
+                    </div>
+                    <p class="hint">Your server must listen on <code>process.env.PORT</code> — the host provides the port itself, so don't hard-code one.</p>
+                  </div>
+
+                  <div class="appjson-kind" data-kind="static" hidden>
+                    <div class="appjson-file">app.json</div>
+                    <pre class="appjson-code"><%= r.templates.static %></pre>
+                    <div class="appjson-actions">
+                      <button type="button" class="btn btn-ghost js-copy-json" data-text="<%= r.templates.static %>">Copy</button>
+                      <a class="btn btn-secondary" target="_blank" rel="noopener" href="https://github.com/<%= r.owner %>/<%= r.name %>/new/<%= r.branch %>?filename=app.json&value=<%= encodeURIComponent(r.templates.static) %>">Create it on GitHub</a>
+                    </div>
+                    <div class="appjson-file" style="margin-top:12px">static.json <span class="unit">also needed for plain HTML</span></div>
+                    <pre class="appjson-code"><%= staticJson %></pre>
+                    <div class="appjson-actions">
+                      <button type="button" class="btn btn-ghost js-copy-json" data-text="<%= staticJson %>">Copy</button>
+                      <a class="btn btn-secondary" target="_blank" rel="noopener" href="https://github.com/<%= r.owner %>/<%= r.name %>/new/<%= r.branch %>?filename=static.json&value=<%= encodeURIComponent(staticJson) %>">Create it on GitHub</a>
+                    </div>
+                  </div>
+
+                  <ol class="appjson-steps">
+                    <li>Tap <b>Create it on GitHub</b> (or copy the text and use <i>Add file → Create new file</i> in your repo).</li>
+                    <li>Commit the file to <code><%= r.branch %></code>.</li>
+                    <li>Come back here and tap <b>Check again</b> — hosting can start as soon as it's found.</li>
+                  </ol>
+                  <button type="button" class="btn btn-primary js-recheck" style="width:auto;padding:10px 20px" data-owner="<%= r.owner %>" data-repo="<%= r.name %>">Check again</button>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title">2 · Name your site</div>
+        <div class="field">
+          <label for="app_name">Site name</label>
+          <input type="text" id="app_name" name="app_name" class="mono-field" placeholder="my-site" pattern="[a-z][a-z0-9-]{1,28}[a-z0-9]" required>
+          <div id="appNameStatus" class="name-status" role="status" aria-live="polite"></div>
+          <div class="hint">Lowercase letters, numbers and dashes, 3-30 characters. This becomes part of your link.</div>
+        </div>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title">3 · Choose a plan</div>
+        <div class="plan-list">
+          <% var firstAvail = plans.find(function (x) { return x.available; }); %>
+          <% plans.forEach(function (p) { %>
+            <label class="plan-row <%= p.available ? '' : 'disabled' %>">
+              <input type="radio" name="plan" value="<%= p.id %>" data-coins="<%= p.coins %>" data-usd="<%= p.usd %>" data-name="<%= p.name %>" <%= firstAvail && firstAvail.id === p.id ? 'checked' : '' %> <%= p.available ? '' : 'disabled' %>>
+              <span class="plan-name"><%= p.name %></span>
+              <span class="plan-price">$<%= p.usd %><%= p.id === 'starter' ? ' / month' : '' %></span>
+              <span class="plan-blurb"><%= p.blurb %></span>
+            </label>
+          <% }) %>
+        </div>
+        <p class="hint" style="margin-top:12px">You have <b><%= user.hosting_coins %> hosting coins</b>. Pro costs <%= cfg.proCoins %> HC (≈ $<%= cfg.proUsd %>) a month — hosting coins are separate from your bot coins (JC).</p>
+        <div class="wh-need" id="needBox" style="display:none">
+          <span id="needText"></span>
+          <button type="submit" formaction="/web-hosting/minipay" formnovalidate class="btn btn-secondary" style="width:auto;padding:9px 18px" id="minipayBtn">Pay with MiniPay</button>
+          <% if (paystackReady) { %><button type="submit" formaction="/topup/paystack" formnovalidate class="btn btn-primary" style="width:auto;padding:9px 18px" id="paystackBtn">M-Pesa / card (Kenya)</button><% } %>
+        </div>
+      </div>
+
+      <div class="wh-submit">
+        <div class="wh-submit-sum" id="sumBox"><b>$0 today</b><span> · free for <%= cfg.freeDays %> days</span></div>
+        <button type="submit" class="btn btn-primary" id="hostBtn" disabled style="width:auto;padding:12px 26px">Deploy site</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('hostBtn');
+    document.querySelectorAll('.repo-row').forEach(function (row) {
+      row.addEventListener('click', function () {
+        if (!row.getAttribute('data-json')) {                 // no app.json yet: show how to add it
+          var panel = row.parentNode.querySelector('.appjson-panel');
+          if (panel) panel.hidden = !panel.hidden;
+          return;
+        }
+        document.querySelectorAll('.repo-row').forEach(function (r) { r.classList.remove('selected'); });
+        row.classList.add('selected');
+        document.getElementById('fOwner').value = row.getAttribute('data-owner');
+        document.getElementById('fRepo').value = row.getAttribute('data-repo');
+        var name = document.getElementById('app_name');
+        if (!name.value) {
+          name.value = row.getAttribute('data-repo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+          name.dispatchEvent(new Event('input'));
+        }
+        btn.disabled = false;
+      });
+    });
+    var coins = <%= Number(user.hosting_coins) || 0 %>;
+    var freeDays = <%= cfg.freeDays %>;
+    function refreshPlan() {
+      var r = document.querySelector('input[name="plan"]:checked');
+      if (!r) return;
+      var need = Number(r.getAttribute('data-coins')) - coins;
+      var usd = r.getAttribute('data-usd');
+      document.getElementById('sumBox').innerHTML = Number(usd) === 0
+        ? '<b>$0 today</b><span> · free for ' + freeDays + ' days</span>'
+        : '<b>' + r.getAttribute('data-coins') + ' HC</b><span> · about $' + usd + '</span>';
+      var box = document.getElementById('needBox');
+      if (need > 0) {
+        document.getElementById('needText').textContent = 'You need ' + need + ' more hosting coins for this plan.';
+        document.getElementById('minipayBtn').textContent = 'Pay $' + usd + ' with MiniPay';
+        box.style.display = '';
+      } else { box.style.display = 'none'; }
+    }
+    document.querySelectorAll('input[name="plan"]').forEach(function (r) { r.addEventListener('change', refreshPlan); });
+    refreshPlan();
+    document.querySelectorAll('.appjson-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var wrap = tab.closest('.appjson-panel');
+        wrap.querySelectorAll('.appjson-tab').forEach(function (t) { t.classList.toggle('active', t === tab); });
+        wrap.querySelectorAll('.appjson-kind').forEach(function (k) { k.hidden = k.getAttribute('data-kind') !== tab.getAttribute('data-kind'); });
+      });
+    });
+    document.querySelectorAll('.js-copy-json').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = b.getAttribute('data-text'), old = b.textContent;
+        function ok() { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = old; }, 1400); }
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok);
+        else { var i = document.createElement('textarea'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); ok(); }
+      });
+    });
+    document.querySelectorAll('.js-recheck').forEach(function (b) {
+      b.addEventListener('click', function () {            // its own tiny form: the panel sits inside the main form
+        b.disabled = true; b.textContent = 'Checking…';
+        var f = document.createElement('form'); f.method = 'POST'; f.action = '/web-hosting/recheck';
+        ['owner', 'repo'].forEach(function (k) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = b.getAttribute('data-' + k); f.appendChild(i); });
+        document.body.appendChild(f); f.submit();
+      });
+    });
+    if (location.hash.indexOf('#repo-') === 0) {
+      var target = document.getElementById('repo-' + decodeURIComponent(location.hash.slice(6)));
+      if (target) { target.scrollIntoView({ block: 'center' }); var p = target.querySelector('.appjson-panel'); if (p) p.hidden = false; }
+    }
+    document.getElementById('hostForm').addEventListener('submit', function (e) {
+      if (e.submitter && (e.submitter.id === 'minipayBtn' || e.submitter.id === 'paystackBtn')) return;
+      if (!document.getElementById('fRepo').value) { e.preventDefault(); alert('Choose a repository first.'); }
+    });
+  })();
+</script>
+<script src="/js/app-name-check.js" defer></script>
+<%- include('partials/foot') %>

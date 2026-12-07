@@ -1,0 +1,41 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left"><h1>Start hosting</h1></div>
+    </div>
+    <p style="margin-top:-12px;margin-bottom:18px">Pick what you want to put online. Bots and websites each have their own coins, so nothing gets mixed up.</p>
+
+    <div class="start-grid">
+      <div class="start-card">
+        <div class="start-icon bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>
+        <h3>WhatsApp bot</h3>
+        <p>Deploy a ready-made bot from the catalog in about a minute.</p>
+        <ul class="start-list">
+          <li><b><%= deployCost %> JC</b> to deploy · <b><%= renewalCost %> JC</b> every <%= renewalHours %>h to keep it online</li>
+          <li><b>Free:</b> claim <%= claimCoins %> JC daily and one bot never stops</li>
+          <li><b>Buy any package:</b> a <%= packageDays %>-day month where your first <%= freeBots %> bots cost no coins</li>
+        </ul>
+        <div class="start-wallet">Uses <b>bot coins (JC)</b> — you have <b><%= user.coins %></b></div>
+        <a href="/deploy" class="btn btn-primary">Deploy a bot</a>
+        <a href="/topup" class="start-sub">Buy bot coins</a>
+      </div>
+
+      <div class="start-card">
+        <div class="start-icon web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
+        <h3>Website</h3>
+        <p>Continue with GitHub, pick a repo with an <code>app.json</code>, and get a live link.</p>
+        <ul class="start-list">
+          <li><b>First <%= hosting.freeDays %> days free</b> for new GitHub accounts</li>
+          <li><b>Pro:</b> <%= hosting.proCoins %> HC ($<%= hosting.proUsd %>) a month · <%= hosting.proCoins * 2 %> HC ($<%= hosting.proUsd * 2 %>) for 2 months</li>
+          <li>Live build console, runtime error logs and email alerts</li>
+        </ul>
+        <div class="start-wallet">Uses <b>hosting coins (HC)</b> — you have <b><%= user.hosting_coins %></b></div>
+        <a href="/web-hosting" class="btn btn-primary">Host a website</a>
+        <a href="/topup#hosting" class="start-sub">Buy hosting coins</a>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

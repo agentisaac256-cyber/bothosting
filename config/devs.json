@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Kelvin Tech",
+    "role": "Founder & Full-Stack Engineer",
+    "bio": "Building smart automation systems and WhatsApp bots with Jexploit. Bot Developer | Backend & Frontend Engineer.",
+    "avatarUrl": "https://files.catbox.moe/80kiqf.jpg",
+    "badge": "Owner",
+    "github": "https://github.com/kevintech-hub",
+    "whatsapp": "https://wa.me/256742932677",
+    "youtube": "https://youtube.com/@kelvindev-f1x",
+    "whatsappChannel": "https://whatsapp.com/channel/0029Vb725SbIyPtOEG92nA04",
+    "telegram": "https://t.me/DewitteDignified"
+  },
+  {
+    "name": "Malvin (mrxdking)",
+    "role": "Lead Developer & API Engineer",
+    "bio": "Lead Developer behind Jexploit. Creator of MALVIN-XD, STAR-XD, and MALVIN-HOST. I build the core infrastructure, REST APIs, and ensure bot reliability.",
+    "avatarUrl": "https://github.com/mrxdking.png",
+    "badge": "Lead Dev",
+    "github": "https://github.com/mrxdking",
+    "whatsapp": "https://wa.me/263714757857",
+    "youtube": "https://youtube.com/@malvintech",
+    "whatsappChannel": "https://whatsapp.com/channel/0029VbB3YxTDJ6H15SKoBv3S",
+    "telegram": "https://t.me/malvintech"
+  }
+]

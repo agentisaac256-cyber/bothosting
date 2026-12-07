@@ -1,0 +1,99 @@
+<%- include('partials/head') %>
+<style>
+  .docs-page { position: relative; z-index: 1; min-height: 100vh; padding: 40px 20px 70px; color: var(--text); }
+  .docs-wrap { max-width: 720px; margin: 0 auto; }
+  .docs-back { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--text-dim); text-decoration: none; margin-bottom: 28px; }
+  .docs-back img { width: 22px; height: 22px; border-radius: 6px; box-shadow: 0 0 0 1px var(--border-soft); }
+  .docs-back:hover { color: var(--text); }
+  .docs-header h1 { font-family: var(--font-display); font-size: 2.1rem; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .docs-header p { color: var(--text-dim); font-size: 1rem; margin: 0 0 36px; max-width: 56ch; }
+  .docs-section { margin-bottom: 34px; }
+  .docs-section h2 { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; }
+  .docs-section .lede { color: var(--text-dim); font-size: 13.5px; margin: 0 0 16px; line-height: 1.6; }
+  .docs-card { background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
+  .docs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .docs-table th { text-align: left; color: var(--text-faint); font-weight: 600; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border-soft); }
+  .docs-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  .docs-table tr:last-child td { border-bottom: none; }
+  .docs-table code { font-family: var(--font-mono); font-size: 12px; color: var(--accent-strong); }
+  .docs-code {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--text-dim);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .docs-code .k { color: var(--accent-strong); }
+  .docs-code .s { color: var(--success); }
+  .docs-flow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; margin-top: 4px; }
+  .docs-flow .step { background: var(--bg-inset); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; color: var(--text-dim); }
+  .docs-flow .arrow { color: var(--text-faint); }
+</style>
+
+<div class="docs-page">
+  <div class="docs-wrap">
+    <a href="/" class="docs-back"><img src="/images/logo.jpg" alt="<%= siteName %> logo"><span>&larr;</span> Back to <%= siteName %></a>
+
+    <div class="docs-header">
+      <h1>API &amp; platform docs</h1>
+      <p>How deploys, renewals, and the community bot catalog actually work under the hood — mainly useful if you're adding your own bot to <%= siteName %>.</p>
+    </div>
+
+    <div class="docs-section">
+      <h2>Deploy lifecycle</h2>
+      <p class="lede">Every deployment moves through the same states, whether it's one of the catalog bots or one you've added yourself.</p>
+      <div class="docs-flow">
+        <span class="step">pending</span><span class="arrow">&rarr;</span>
+        <span class="step">succeeded</span><span class="arrow">&rarr;</span>
+        <span class="step">stopped / failed</span>
+      </div>
+      <p class="lede" style="margin-top:14px">Once <code>succeeded</code>, a deployment is billed a renewal fee on a recurring schedule (see My Coins for the current rate and period). If a renewal charge can't be collected, the app is scaled to zero on Heroku — nothing is deleted — and it shows as <code>stopped</code> until you top up and restart it from My Bots.</p>
+    </div>
+
+    <div class="docs-section">
+      <h2>Adding your own bot</h2>
+      <p class="lede">Bots are added to the catalog through <a href="/request-bot">Request a Bot</a>, not this page — but here's exactly what your repo needs for a request to be approvable.</p>
+      <div class="docs-card">
+        <p style="margin:0 0 14px;font-size:13.5px">Your repo's root needs two files:</p>
+        <table class="docs-table">
+          <tr><th>File</th><th>Purpose</th></tr>
+          <tr><td><code>jexhost.json</code></td><td><%= siteName %>'s own manifest — proves ownership and tells the deploy form what env vars to ask for.</td></tr>
+          <tr><td><code>app.json</code></td><td>Heroku's own manifest — what its <code>/app-setups</code> API actually reads to build and deploy your app. See <a href="https://devcenter.heroku.com/articles/app-json-schema" target="_blank" rel="noopener">Heroku's app.json schema</a>.</td></tr>
+        </table>
+      </div>
+      <p class="lede" style="margin:16px 0 8px">jexhost.json fields:</p>
+      <div class="docs-card">
+        <table class="docs-table">
+          <tr><th>Key</th><th>Required</th><th>Notes</th></tr>
+          <tr><td><code>bot-name</code></td><td>Yes</td><td>Display name in the catalog.</td></tr>
+          <tr><td><code>owner-verification</code></td><td>Yes</td><td>Must match the email on your <%= siteName %> account.</td></tr>
+          <tr><td><code>tagline</code></td><td>No</td><td>Short one-line description.</td></tr>
+          <tr><td><code>documentation-link</code></td><td>No</td><td>Where users can read more about your bot.</td></tr>
+          <tr><td><code>session-helper-url</code></td><td>No</td><td>Your own pairing site, if you have one — falls back to the platform default if omitted.</td></tr>
+          <tr><td><code>env</code></td><td>No</td><td>Object of env vars the deploy form should collect — <code>SESSION_ID</code> is always included automatically even if you leave it out.</td></tr>
+        </table>
+      </div>
+      <p class="lede" style="margin-top:14px">Example:</p>
+      <div class="docs-code"><span class="k">{</span>
+  <span class="k">"bot-name"</span>: <span class="s">"My Cool Bot"</span>,
+  <span class="k">"owner-verification"</span>: <span class="s">"you@example.com"</span>,
+  <span class="k">"tagline"</span>: <span class="s">"A short description"</span>,
+  <span class="k">"env"</span>: <span class="k">{</span>
+    <span class="k">"SESSION_ID"</span>: <span class="k">{</span> <span class="k">"description"</span>: <span class="s">"Paired WhatsApp session string"</span> <span class="k">}</span>,
+    <span class="k">"PREFIX"</span>: <span class="k">{</span> <span class="k">"description"</span>: <span class="s">"Command prefix"</span>, <span class="k">"value"</span>: <span class="s">"."</span> <span class="k">}</span>
+  <span class="k">}</span>
+<span class="k">}</span></div>
+    </div>
+
+    <div class="docs-section">
+      <h2>Coins (JC)</h2>
+      <p class="lede">Deploying and keeping a bot running both cost JC — see <a href="/topup">Buy Coins</a> for current package pricing and <a href="/my-coins">My Coins</a> for exactly what deploys and renewals cost right now (these are admin-configurable and can change).</p>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

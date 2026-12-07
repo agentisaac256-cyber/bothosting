@@ -1,0 +1,635 @@
+<%- include('partials/head') %>
+<style>
+  /* Home page extends the shared tokens in style.css — no new palette here. */
+
+  a { text-decoration: none; }
+
+  .home-sub { margin: 26px 0 12px; font-size: .95rem; color: var(--text); }
+  .home-packs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .home-pack { padding: 14px 10px; text-align: center; border-radius: 14px; background: rgba(var(--bg-glass-rgb), .65); border: 1px solid var(--border-soft); }
+  .home-pack.popular { border-color: var(--accent); background: var(--accent-bg); }
+  .home-pack .amt { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); }
+  .home-pack .coins { font-size: 12px; color: var(--text-dim); }
+  .home-pack .note { margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--success); }
+  .home-pack .days { margin-top: 2px; font-size: 11px; color: var(--text-faint); }
+  .home-fine { margin: 12px 0 0; font-size: 12.5px; }
+  .home-fine b { color: var(--text); }
+  @media (max-width: 720px) { .home-packs { grid-template-columns: repeat(2, 1fr); } }
+
+  /* ── Public nav ─────────────────────────────────────── */
+
+  .home-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(var(--bg-glass-rgb), 0.88);
+    backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .home-nav-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: space-between;
+  }
+  .home-nav-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .home-nav-links { display: flex; align-items: center; gap: 28px; flex: 1; justify-content: center; }
+  .home-nav-links a { color: var(--text-dim); font-size: 14px; font-weight: 500; }
+  .home-nav-links a:hover { color: var(--text); }
+  .home-nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .home-nav-actions .btn { width: auto; padding: 9px 16px; font-size: 13.5px; }
+  .home-nav-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 15px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .home-nav-inner .brand { flex-shrink: 0; }
+  .home-mobile-menu {
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 20px 18px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .home-mobile-menu.open { display: flex; }
+  .home-mobile-menu a:not(.btn) {
+    color: var(--text-dim);
+    font-size: 14.5px;
+    font-weight: 500;
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .home-mobile-menu a:not(.btn):last-of-type { border-bottom: none; }
+  .home-mobile-menu .btn { margin-top: 10px; width: 100%; }
+
+  @media (min-width: 861px) {
+    .home-nav-toggle { display: none; }
+  }
+  @media (max-width: 860px) {
+    .home-nav-links { display: none; }
+    .home-nav-brand-text {
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 34vw;
+    }
+    .home-nav-actions { display: none; }
+  }
+
+  /* ── Hero ───────────────────────────────────────────── */
+
+  .home-hero-wrap { position: relative; overflow: hidden; }
+  .home-hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    opacity: 0.55; pointer-events: none;
+  }
+  .home-hero-bg path { fill: none; stroke-width: 1.4; }
+
+  .home-hero { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 72px 20px 44px; text-align: center; }
+  .home-hero-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--text-dim);
+    background: var(--bg-raised); border: 1px solid var(--border-soft);
+    padding: 7px 14px; border-radius: 99px; margin-bottom: 24px;
+  }
+  .home-hero-pill .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--cool); flex-shrink: 0; }
+  .home-hero h1 {
+    font-size: 2.5rem;
+    line-height: 1.18;
+    margin-bottom: 18px;
+  }
+  .home-hero h1 .rotate {
+    background: var(--accent-grad);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    display: inline-block; min-width: 1ch; transition: opacity 0.2s ease;
+  }
+  .home-hero p { font-size: 15.5px; max-width: 46ch; margin: 0 auto 30px; }
+  .home-hero-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 40px; }
+  .home-hero-actions .btn { width: auto; padding: 13px 24px; border-radius: 99px; }
+  .home-hero-actions .btn-secondary { border-radius: 99px; }
+
+  .home-hero-stats { display: flex; justify-content: center; gap: 48px; flex-wrap: wrap; }
+  .home-hero-stats .stat .value { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; }
+  .home-hero-stats .stat .label { font-size: 12.5px; color: var(--text-faint); margin-top: 2px; }
+
+  /* ── Sections ───────────────────────────────────────── */
+
+  .home-section { max-width: 1080px; margin: 0 auto; padding: 52px 20px; }
+  .home-section-head { max-width: 52ch; margin-bottom: 30px; }
+  .home-section-head h2 { font-size: 1.6rem; margin-bottom: 8px; }
+  .home-section-head p { font-size: 14px; margin: 0; }
+  .home-section-alt { background: var(--bg-raised); border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); }
+
+  /* ── Features ───────────────────────────────────────── */
+
+  .home-features { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+  .home-feature { padding: 20px 0; border-bottom: 1px solid var(--border-soft); }
+  .home-feature h3 { font-size: 15px; margin-bottom: 5px; }
+  .home-feature p { font-size: 13.5px; margin: 0; }
+
+  /* ── Steps ──────────────────────────────────────────── */
+
+  .home-steps { max-width: 640px; }
+  .home-step { display: flex; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--border-soft); }
+  .home-step:last-child { border-bottom: none; }
+  .home-step .num { font-family: var(--font-display); font-weight: 700; background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; font-size: 20px; width: 32px; flex-shrink: 0; padding-top: 2px; }
+  .home-step h3 { font-size: 15px; margin-bottom: 4px; }
+  .home-step p { font-size: 13.5px; margin: 0; }
+
+  /* ── Bots ───────────────────────────────────────────── */
+
+  .home-bot-card { position: relative; display: flex; flex-direction: column; gap: 12px; }
+  .home-bot-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .home-bot-top { display: flex; align-items: center; gap: 12px; }
+  .home-bot-img { position: relative; flex-shrink: 0; width: 56px; height: 56px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-soft); background: rgba(var(--accent-rgb), 0.12); }
+  .home-bot-img.b1 { background: var(--bot-1); } .home-bot-img.b2 { background: var(--bot-2); }
+  .home-bot-img.b3 { background: var(--bot-3); } .home-bot-img.b4 { background: var(--bot-4); }
+  .home-bot-img img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: var(--bg); }
+  .home-bot-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 22px; color: #14060c; }
+  .home-bot-head { min-width: 0; flex: 1; }
+  .home-bot-head h3 { margin: 0 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-bot-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .home-bot-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-soft); color: var(--text-dim); }
+  .home-bot-badge-cost { color: var(--cool); border-color: rgba(35, 224, 196, 0.35); }
+  .home-bot-card .tagline { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+  .home-bot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .home-bot-btn { padding: 6px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--accent); transition: background 0.15s ease; }
+  .home-bot-btn-primary { color: var(--accent); background: transparent; }
+  .home-bot-btn-primary:hover { background: rgba(var(--accent-rgb), 0.12); }
+  .home-bot-btn-ghost { color: var(--text-dim); border-color: var(--border-soft); }
+  .home-bot-btn-ghost:hover { color: var(--text); background: rgba(var(--accent-rgb), 0.08); }
+
+  /* ── CTA ────────────────────────────────────────────── */
+
+  .home-cta {
+    max-width: 1080px;
+    margin: 0 auto 60px;
+    padding: 40px 32px;
+    background:
+      linear-gradient(rgba(var(--bg-glass-rgb), 0.88), rgba(var(--bg-glass-rgb), 0.88)) padding-box,
+      var(--accent-grad) border-box;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    box-shadow: 0 20px 50px rgba(var(--accent-rgb), 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .home-cta h2 { font-size: 1.35rem; margin-bottom: 4px; }
+  .home-cta p { font-size: 13.5px; margin: 0; }
+  .home-cta .btn { width: auto; padding: 12px 22px; flex-shrink: 0; }
+
+  /* ── Footer ─────────────────────────────────────────── */
+
+  .home-footer { max-width: 1080px; margin: 0 auto; padding: 40px 20px 0; }
+  .home-footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.2fr; gap: 24px; padding-bottom: 30px; border-bottom: 1px solid var(--border-soft); }
+  .home-footer-grid h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); margin-bottom: 14px; font-weight: 600; }
+  .home-footer-links { display: flex; flex-direction: column; gap: 10px; }
+  .home-footer-links a { color: var(--text-dim); font-size: 13.5px; }
+  .home-footer-links a:hover { color: var(--text); }
+  .home-footer-about p { font-size: 13.5px; max-width: 34ch; }
+  .home-footer-about .brand-mark-img { box-shadow: 0 0 0 1px var(--border-soft), 0 0 20px rgba(var(--accent-rgb), 0.3); }
+
+  /* ── Motion: one entrance moment for the hero, nothing else ── */
+
+  .home-hero-pill, .home-hero h1, .home-hero p, .home-hero-actions, .home-hero-stats {
+    opacity: 0; animation: home-rise 0.5s ease-out forwards;
+  }
+  .home-hero h1 { animation-delay: 0.06s; }
+  .home-hero p { animation-delay: 0.12s; }
+  .home-hero-actions { animation-delay: 0.18s; }
+  .home-hero-stats { animation-delay: 0.24s; }
+  @keyframes home-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media (max-width: 860px) {
+    .home-hero h1 { font-size: 2rem; }
+    .home-hero-stats { gap: 30px; }
+    .home-features { grid-template-columns: 1fr; }
+    .card-grid { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .home-footer-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── Redesign: split hero, console preview, chips, steps ── */
+  .home-hero-split { max-width: 1080px; text-align: center; display: grid; grid-template-columns: 1fr; gap: 34px; align-items: center; }
+  .home-hero-split .home-hero-stats { gap: 26px 36px; }
+  .home-hero-visual { position: relative; max-width: 460px; width: 100%; margin: 0 auto; text-align: left; }
+  .console-mock { border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #05070b; box-shadow: 0 24px 60px rgba(0, 0, 0, .45), 0 0 0 1px rgba(45, 212, 191, .06); }
+  .console-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #0c1017; border-bottom: 1px solid var(--border-soft); }
+  .console-bar span { width: 9px; height: 9px; border-radius: 50%; background: #2a2f3a; }
+  .console-bar span:nth-child(1) { background: #ef4444; } .console-bar span:nth-child(2) { background: #f59e0b; } .console-bar span:nth-child(3) { background: #22c55e; }
+  .console-bar b { margin-left: 8px; font-size: 11px; font-weight: 500; color: var(--text-faint); font-family: var(--font-mono); }
+  .console-bar .live-pill { margin-left: auto; font-style: normal; font-size: 10.5px; color: #4ade80; }
+  .console-mock pre { margin: 0; padding: 14px 16px 16px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; color: #cbd5e1; white-space: pre-wrap; word-break: break-word; }
+  .console-mock .dim { color: #64748b; } .console-mock .ok { color: #2dd4bf; font-weight: 600; } .console-mock .lnk { color: #4ade80; text-decoration: underline; font-weight: 600; }
+  .mock-dns { position: absolute; right: -8px; bottom: -26px; width: 78%; padding: 10px 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; background: #0b1410; border: 1px solid rgba(34, 197, 94, .45); box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
+  .mock-dns-t { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); }
+  .mock-dns-l { font-size: 11.5px; color: #86efac; } .mock-dns-l i { font-style: normal; margin-right: 6px; }
+  .home-chips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 900px; margin: 18px auto 0; padding: 22px 20px 6px; }
+  .home-chips span { padding: 7px 13px; border-radius: 99px; font-size: 12px; color: var(--text-dim); background: rgba(var(--bg-glass-rgb), .7); border: 1px solid var(--border-soft); }
+  .home-steps { max-width: 1000px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .home-step { flex-direction: column; gap: 8px; padding: 18px; border: 1px solid var(--border-soft) !important; border-radius: 14px; background: rgba(var(--bg-glass-rgb), .55); }
+  .home-step .num { width: auto; font-size: 24px; }
+  .home-step h3 { margin: 0 0 4px; font-size: .95rem; } .home-step p { margin: 0; font-size: 12.5px; }
+  @media (max-width: 860px) { .home-steps { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .home-steps { grid-template-columns: 1fr; } .mock-dns { position: static; width: 100%; margin-top: 12px; } }
+  @media (min-width: 940px) {
+    .home-hero-split { grid-template-columns: 1.05fr .95fr; text-align: left; padding-top: 84px; }
+    .home-hero-split p { margin-left: 0; }
+    .home-hero-split .home-hero-actions, .home-hero-split .home-hero-stats { justify-content: flex-start; }
+  }
+  /* Light theme: the terminal card stays dark on purpose, but its shadow shouldn't be a black smudge. */
+  :root[data-theme="light"] .console-mock { box-shadow: 0 18px 40px rgba(15, 23, 42, .18); }
+  :root[data-theme="light"] .home-nav { box-shadow: 0 1px 0 var(--border); }
+  :root[data-theme="light"] .home-hero-pill, :root[data-theme="light"] .home-chips span, :root[data-theme="light"] .home-step, :root[data-theme="light"] .home-pack { background: var(--bg-raised); }
+</style>
+
+<div class="home-hero-wrap">
+  <svg class="home-hero-bg" viewBox="0 0 1080 640" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M-50 420 C 200 360, 380 480, 560 400 S 900 320, 1130 380" stroke="var(--cool)" opacity="0.35"/>
+    <path d="M-50 470 C 220 520, 420 380, 640 460 S 940 440, 1130 500" stroke="var(--accent)" opacity="0.28"/>
+    <path d="M-50 540 C 260 500, 460 600, 700 540 S 980 560, 1130 600" stroke="var(--bot-3)" opacity="0.22"/>
+  </svg>
+
+  <!-- Public nav -->
+  <nav class="home-nav">
+    <div class="home-nav-inner">
+      <a href="/" class="brand"><img src="/images/logo.jpg" alt="<%= siteName %> logo" class="brand-mark-img"><span class="home-nav-brand-text"><%= siteName %><span class="dot">.</span></span></a>
+      <div class="home-nav-links">
+        <a href="#hosting">Hosting</a>
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#bots">Bots</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a href="/developers">Developers</a>
+      </div>
+      <div class="home-nav-right">
+        <div class="home-nav-actions">
+          <a href="/login" class="btn btn-ghost btn-sm">Log in</a>
+          <a href="/register" class="btn btn-primary btn-sm">Sign up</a>
+        </div>
+        <button class="home-nav-toggle" id="homeNavToggle" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
+    </div>
+    <div class="home-mobile-menu" id="homeMobileMenu">
+      <a href="#hosting">Hosting</a>
+        <a href="#features">Features</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#bots">Bots</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="/developers">Developers</a>
+      <a href="/login">Log in</a>
+      <a href="/register" class="btn btn-primary">Sign up</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="home-hero home-hero-split">
+    <div class="home-hero-copy">
+      <div class="home-hero-pill">
+        <span class="pulse"></span>
+        <% if (stats.users > 0) { %>Trusted by <%= stats.users.toLocaleString() %>+ builders<% } else { %><%= bots.length %> WhatsApp bots ready to deploy<% } %>
+      </div>
+      <h1>Deploy <span class="rotate" id="heroRotate"><%= bots.length ? bots[0].name : siteName %></span><br>or host your website</h1>
+      <p>
+        Pick a WhatsApp bot or connect your GitHub repo. <%= siteName %> builds it, hosts it and keeps it online —
+        with a live console, a free first month for websites, and alerts when something needs you.
+      </p>
+      <div class="home-hero-actions">
+        <a href="/register" class="btn btn-primary">Create free account →</a>
+        <a href="#how-it-works" class="btn btn-secondary">See how it works</a>
+      </div>
+      <div class="home-hero-stats">
+        <div class="stat"><div class="value" data-target="<%= stats.users %>">0</div><div class="label">Verified builders</div></div>
+        <div class="stat"><div class="value" data-target="<%= stats.activeDeployments %>">0</div><div class="label">Bots running now</div></div>
+        <div class="stat"><div class="value" data-target="<%= bots.length %>">0</div><div class="label">Bots in catalog</div></div>
+        <div class="stat"><div class="value">Free</div><div class="label">First website month</div></div>
+      </div>
+    </div>
+
+    <div class="home-hero-visual" aria-hidden="true">
+      <div class="console-mock">
+        <div class="console-bar"><span></span><span></span><span></span><b>console</b><i class="live-pill">● live</i></div>
+<pre><span class="dim">-----&gt; Building on the Heroku-24 stack</span>
+<span class="dim">-----&gt; Node.js app detected</span>
+<span class="dim">-----&gt; Installing dependencies</span>
+<span class="dim">-----&gt; Build succeeded!</span>
+<span class="dim">-----&gt; Launching...</span>
+
+<span class="ok">==&gt; App deployed successfully ✅</span>
+<span class="ok">==&gt; Your website is alive on</span>
+<span class="lnk">https://my-site.herokuapp.com/</span>
+</pre>
+      </div>
+    </div>
+  </header>
+
+  <div class="home-chips">
+    <span>🖥 Live build console</span><span>📊 Runtime error logs</span><span>🔔 Alerts by email</span><span>🎁 Free daily coins</span><span>🏎 Play &amp; Earn</span><span>📱 MiniPay</span>
+  </div>
+</div>
+
+<!-- Hosting: the two things you can put online -->
+<section id="hosting" class="home-section">
+  <div class="home-section-head">
+    <h2>Host bots and websites in one place</h2>
+    <p>Two products, two wallets, one dashboard. Start with whichever you need.</p>
+  </div>
+  <div class="start-grid">
+    <div class="start-card">
+      <div class="start-icon bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>
+      <h3>WhatsApp bots</h3>
+      <p>Pick a bot from the catalog, paste your session, done.</p>
+      <ul class="start-list">
+        <li><b><%= settings.deployCostCoins %> JC</b> to deploy · <b><%= settings.renewalCostCoins %> JC</b> every <%= settings.renewalPeriodHours %>h</li>
+        <li><b>Free:</b> claim <%= settings.dailyClaimCoins %> JC daily — it keeps one bot online</li>
+        <li><b>Buy a package:</b> a <%= packageDays %>-day month where your first <%= settings.premiumFreeBots %> bots cost no coins</li>
+      </ul>
+      <a href="/register" class="btn btn-primary">Deploy a bot</a>
+    </div>
+    <div class="start-card">
+      <div class="start-icon web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
+      <h3>Websites</h3>
+      <p>Continue with GitHub, pick a repo with an <code>app.json</code>, get a live link.</p>
+      <ul class="start-list">
+        <li><b>First <%= hosting.freeDays %> days free</b> for new GitHub accounts</li>
+        <li><b>Pro:</b> <%= hosting.proCoins %> HC ($<%= hosting.proUsd %>) a month · <%= hosting.proCoins * 2 %> HC ($<%= hosting.proUsd * 2 %>) for 2 months</li>
+        <li>No <code>app.json</code>? We hand you a ready-made one to add</li>
+      </ul>
+      <a href="/register" class="btn btn-primary">Host a website</a>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="home-section home-section-alt">
+  <div class="home-section-head">
+    <h2>Everything you can see and use</h2>
+    <p>The parts that keep a bot or a site online — and the parts that let you know when something needs you.</p>
+  </div>
+  <div class="card-grid">
+    <div class="info-card c1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="26" height="26" style="color:var(--accent)"><path d="M4 17l6-6-6-6M12 19h8"/></svg></div><h3>Live console &amp; logs</h3><p>Watch every build as it happens, with clickable links. Runtime logs highlight errors in red.</p></div>
+    <div class="info-card c3"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="26" height="26" style="color:var(--warn)"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><h3>Alerts by bell and email</h3><p>Site live, build failed, free month ending, renewal due — you hear about it.</p></div>
+    <div class="info-card c4"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="26" height="26" style="color:var(--success)"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg></div><h3>Free daily coins</h3><p>Claim <%= settings.dailyClaimCoins %> JC every day — exactly one bot's daily upkeep.</p></div>
+    <div class="info-card c1"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="26" height="26" style="color:var(--accent)"><path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div><h3>Play &amp; Earn</h3><p>Win the car race and earn coins — a fun way to top up.</p></div>
+    <div class="info-card c2"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="26" height="26" style="color:var(--cool)"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg></div><h3>Paused, never deleted</h3><p>If coins run out your bot or site is paused — resume it any time and nothing is lost.</p></div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how-it-works" class="home-section">
+  <div class="home-section-head">
+    <h2>How it works</h2>
+    <p>Four steps from signing up to something live.</p>
+  </div>
+  <div class="home-steps">
+    <div class="home-step"><div class="num">01</div><div><h3>Create an account</h3><p>Sign up free and verify your email. Starter coins are included.</p></div></div>
+    <div class="home-step"><div class="num">02</div><div><h3>Choose what to host</h3><p>A WhatsApp bot from the catalog, or a website from your GitHub repo.</p></div></div>
+    <div class="home-step"><div class="num">03</div><div><h3>Deploy</h3><p>Bots: connect your session. Websites: pick a repo — if it has no <code>app.json</code> we give you one to add.</p></div></div>
+    <div class="home-step"><div class="num">04</div><div><h3>Go live</h3><p>The console shows "App deployed successfully ✅" with your link.</p></div></div>
+  </div>
+</section>
+
+<!-- Available bots -->
+<section id="bots" class="home-section">
+  <div class="home-section-head">
+    <h2>Available bots (<%= bots.length %>)</h2>
+    <p>Each one deploys the same way — pick it, connect a session, done.</p>
+  </div>
+  <div class="bot-grid home-bot-grid">
+    <% bots.forEach(function(bot) { %>
+    <div class="bot-card home-bot-card">
+      <div class="home-bot-top">
+        <div class="home-bot-img <%= bot.cssClass %>">
+          <% if (bot.imageUrl) { %>
+          <img src="<%= bot.imageUrl %>" alt="<%= bot.name %>" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('no-img'); this.remove();">
+          <% } %>
+          <span class="home-bot-fallback"><%= bot.initial %></span>
+        </div>
+        <div class="home-bot-head">
+          <h3><%= bot.name %></h3>
+          <div class="home-bot-badges">
+            <span class="home-bot-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><%= bot.deployCount %> deploy<%= bot.deployCount === 1 ? '' : 's' %></span>
+            <span class="home-bot-badge home-bot-badge-cost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="11" height="11"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg><%= bot.costCoins %> JC</span>
+          </div>
+        </div>
+      </div>
+      <p class="tagline"><%= bot.tagline || 'WhatsApp bot ready to deploy' %></p>
+      <div class="home-bot-actions">
+        <a href="/register" class="home-bot-btn home-bot-btn-primary">&gt;_ Deploy</a>
+        <% if (bot.pairUrl) { %><a href="<%= bot.pairUrl %>" target="_blank" rel="noopener" class="home-bot-btn home-bot-btn-primary">Pair</a><% } %>
+        <a href="<%= bot.repoUrl %>" target="_blank" rel="noopener" class="home-bot-btn home-bot-btn-ghost">Repo</a>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing" class="home-section home-section-alt">
+  <div class="home-section-head">
+    <h2>Simple pricing</h2>
+    <p>Bot coins for bots, hosting coins for websites. Pay only for what you run.</p>
+  </div>
+
+  <h3 class="home-sub">Bot coins (JC)</h3>
+  <div class="home-packs">
+    <% packages.forEach(function (p) { %>
+      <div class="home-pack <%= p.popular ? 'popular' : '' %>">
+        <div class="amt">$<%= p.usd %></div>
+        <div class="coins"><%= p.label %></div>
+        <% if (p.note) { %><div class="note"><%= p.note %></div><% } %>
+        <div class="days">≈ <%= Math.floor(p.coins / settings.renewalCostCoins) %> bot-days</div>
+      </div>
+    <% }) %>
+  </div>
+  <p class="home-fine">Deploy <b><%= settings.deployCostCoins %> JC</b> · keep online <b><%= settings.renewalCostCoins %> JC / <%= settings.renewalPeriodHours %>h</b> · claim <b><%= settings.dailyClaimCoins %> JC</b> free every day. <b>Buy any package</b> and for <%= packageDays %> days your first <%= settings.premiumFreeBots %> bots renew with no coin deduction — renew the package when the month ends.</p>
+
+  <h3 class="home-sub">Website hosting (HC)</h3>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <span class="badge">Starter</span>
+      <h3>$0 · first <%= hosting.freeDays %> days</h3>
+      <p class="tagline">For new GitHub accounts.</p>
+      <ul>
+        <li>Host a repo that has an <code>app.json</code></li>
+        <li>Live build console &amp; error logs</li>
+        <li>Runtime error logs and email alerts</li>
+        <li>After the month, upgrade to Pro to stay online</li>
+      </ul>
+      <a href="/register" class="btn btn-secondary">Start free</a>
+    </div>
+    <div class="price-card featured">
+      <span class="badge">Pro</span>
+      <h3>$<%= hosting.proUsd %> / month</h3>
+      <p class="tagline"><%= hosting.proCoins %> hosting coins · or <%= hosting.proCoins * 2 %> HC ($<%= hosting.proUsd * 2 %>) for 2 months</p>
+      <ul>
+        <li>Everything in Starter, no time limit</li>
+        <li>Renews monthly — email heads-up before it does</li>
+        <li>Paused, never deleted, if coins run out</li>
+        <li>Pay with MiniPay</li>
+      </ul>
+      <a href="/register" class="btn btn-primary">Get started</a>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="home-section">
+  <div class="home-section-head">
+    <h2>Frequently asked questions</h2>
+    <p>Got questions? Here's what people usually ask.</p>
+  </div>
+  <div style="max-width:720px">
+    <details class="faq-item" open>
+      <summary>What can I host on <%= siteName %>?</summary>
+      <p>WhatsApp bots from our catalog (<%= bots.map(function(b){ return b.name; }).join(', ') %>) and your own websites from a public GitHub repository.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What is app.json and why does my site need it?</summary>
+      <p>It's a small file at the root of your repo that tells the host how to build your site. If your repo doesn't have one, the host-a-website page shows a ready-made version (Node.js or plain HTML) with a one-tap button to create it on GitHub.</p>
+    </details>
+    <details class="faq-item">
+      <summary>How do the two kinds of coins differ?</summary>
+      <p>Bot coins (JC) pay for deploying and running bots. Hosting coins (HC) pay for Pro website hosting. They're separate wallets, so one never eats into the other.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Can I run a bot for free?</summary>
+      <p>Yes — claim <%= settings.dailyClaimCoins %> JC every <%= settings.dailyClaimPeriodHours %>h and that exactly covers one bot's daily renewal. You can also earn coins through referrals and the Play &amp; Earn game.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What happens if my coins run out?</summary>
+      <p>Your bot or site is paused, not deleted. Add coins and resume it from your dashboard whenever you're ready — nothing is lost. We email you before a renewal you can't cover.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What does buying a package change?</summary>
+      <p>For <%= packageDays %> days your first <%= settings.premiumFreeBots %> bots renew with no coin deduction, and the coins you bought last that long. Renew the package when the month ends.</p>
+    </details>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="home-cta">
+  <div>
+    <h2>Your bot or website could be live in five minutes</h2>
+    <p>Free to sign up, starter coins included, no card required.</p>
+  </div>
+  <a href="/register" class="btn btn-primary">Create my account</a>
+</div>
+
+<!-- Footer -->
+<footer class="home-footer">
+  <div class="home-footer-grid">
+    <div class="home-footer-about">
+      <div class="brand" style="margin-bottom:12px"><img src="/images/logo.jpg" alt="<%= siteName %> logo" class="brand-mark-img"><%= siteName %><span class="dot">.</span></div>
+      <p>The fastest way to get a WhatsApp bot online.</p>
+      <div class="social-row">
+        <a href="#" class="wa" aria-label="WhatsApp" title="Add your link">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 6.32A8.86 8.86 0 0 0 12.05 4a8.94 8.94 0 0 0-7.75 13.4L3 21l3.7-1.28a8.9 8.9 0 0 0 4.36 1.12h.01c4.94 0 8.94-4 8.94-8.94a8.86 8.86 0 0 0-2.41-6.58zm-5.55 13.75h-.01a7.4 7.4 0 0 1-3.78-1.03l-.27-.16-2.8.98.93-2.73-.18-.28a7.43 7.43 0 0 1 6.11-11.5 7.36 7.36 0 0 1 7.36 7.38c0 4.08-3.32 7.34-7.36 7.34zm4.03-5.5c-.22-.11-1.3-.64-1.5-.71-.2-.08-.35-.11-.5.11s-.57.71-.7.86-.26.16-.48.05a6.1 6.1 0 0 1-1.79-1.1 6.7 6.7 0 0 1-1.24-1.54c-.13-.22 0-.34.1-.45.1-.1.22-.26.33-.39.11-.13.15-.22.22-.37a.4.4 0 0 0-.02-.38c-.05-.11-.5-1.2-.68-1.64-.18-.43-.36-.37-.5-.38h-.43a.82.82 0 0 0-.6.28 2.5 2.5 0 0 0-.78 1.86c0 1.1.8 2.16.91 2.31.11.15 1.57 2.4 3.8 3.36.53.23.95.37 1.27.47.53.17 1.02.14 1.4.09.43-.06 1.3-.53 1.48-1.04.18-.51.18-.94.13-1.03-.05-.09-.2-.15-.42-.26z"/></svg>
+        </a>
+        <a href="#" class="dc" aria-label="Discord" title="Add your link">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 5.4A17.6 17.6 0 0 0 15.9 4l-.22.4a12.5 12.5 0 0 1 3.9 1.6 15.9 15.9 0 0 0-15.15 0 12.5 12.5 0 0 1 3.9-1.6L8.1 4a17.6 17.6 0 0 0-4.4 1.4C1.4 9.1.7 12.7 1.02 16.2a17.7 17.7 0 0 0 5.35 2.7l.7-1.14a11.4 11.4 0 0 1-1.8-.87c.15-.11.3-.23.44-.35a12.6 12.6 0 0 0 10.6 0c.14.12.29.24.44.35-.57.34-1.17.63-1.8.87l.7 1.14a17.6 17.6 0 0 0 5.35-2.7c.4-4.06-.67-7.62-2.7-10.8zM8.68 14.1c-.9 0-1.63-.83-1.63-1.85s.72-1.85 1.63-1.85 1.65.84 1.63 1.85c0 1.02-.72 1.85-1.63 1.85zm6.64 0c-.9 0-1.63-.83-1.63-1.85s.72-1.85 1.63-1.85 1.65.84 1.63 1.85c0 1.02-.72 1.85-1.63 1.85z"/></svg>
+        </a>
+        <a href="#" class="gh" aria-label="GitHub" title="Add your link">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+      </div>
+    </div>
+    <div>
+      <h4>Product</h4>
+      <div class="home-footer-links">
+        <a href="#hosting">Hosting</a>
+        <a href="#features">Features</a>
+        <a href="#bots">Bots</a>
+        <a href="#pricing">Pricing</a>
+        <a href="/register">Sign up</a>
+        <a href="/login">Dashboard</a>
+      </div>
+    </div>
+    <div>
+      <h4>Resources</h4>
+      <div class="home-footer-links">
+        <a href="#faq">FAQ</a>
+        <a href="mailto:<%= supportEmail %>">Support</a>
+        <% if (whatsappSupportUrl) { %><a href="<%= whatsappSupportUrl %>" target="_blank" rel="noopener">WhatsApp support</a><% } %>
+        <% if (tutorialUrl) { %><a href="<%= tutorialUrl %>" target="_blank" rel="noopener">Tutorial</a><% } %>
+        <a href="/developers">Developers</a>
+        <a href="/status">Status</a>
+      </div>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <div class="home-footer-links">
+        <a href="/terms">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var toggle = document.getElementById('homeNavToggle');
+    var menu = document.getElementById('homeMobileMenu');
+    if (toggle && menu) {
+      toggle.addEventListener('click', function () {
+        var open = menu.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+
+    // Animated counters (real numbers rendered server-side via data-target)
+    function animateCounter(el, duration) {
+      var target = Number(el.getAttribute('data-target')) || 0;
+      var start = 0;
+      var t0 = null;
+      function step(ts) {
+        if (!t0) t0 = ts;
+        var progress = Math.min((ts - t0) / duration, 1);
+        el.textContent = Math.floor(start + (target - start) * progress).toLocaleString();
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    document.querySelectorAll('.home-hero-stats .value[data-target]').forEach(function (el) {
+      animateCounter(el, 1200);
+    });
+
+    // Rotating bot name in the headline, cycling through the real catalog.
+    var botNames = [<% bots.forEach(function(bot, i) { %><%= i > 0 ? ',' : '' %><%- JSON.stringify(bot.name) %><% }) %>];
+    if (!botNames.length) botNames = ['<%= siteName %>'];
+    var rotateEl = document.getElementById('heroRotate');
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (rotateEl && botNames.length > 1 && !reduceMotion) {
+      var idx = 0;
+      setInterval(function () {
+        idx = (idx + 1) % botNames.length;
+        rotateEl.style.opacity = 0;
+        setTimeout(function () {
+          rotateEl.textContent = botNames[idx];
+          rotateEl.style.opacity = 1;
+        }, 220);
+      }, 2400);
+    }
+  })();
+</script>
+<%- include('partials/foot') %>

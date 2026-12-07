@@ -1,0 +1,50 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Play &amp; Earn</h1>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:16px">Drive to the finish line without wrecking your car. Win a race and earn <b><%= cfg.winCoins %> JC</b> (up to <%= cfg.dailyWinCap %> paid wins every 24 hours).</p>
+
+    <div class="game-stats">
+      <div class="mb-stat"><span class="mb-stat-label">Reward</span><span class="mb-stat-value"><%= cfg.winCoins %> <small>JC / win</small></span></div>
+      <div class="mb-stat"><span class="mb-stat-label">Paid wins today</span><span class="mb-stat-value" id="gPaid"><%= paidToday %><small> / <%= cfg.dailyWinCap %></small></span></div>
+      <div class="mb-stat"><span class="mb-stat-label">Best time</span><span class="mb-stat-value" id="gBest"><%= bestMs ? (bestMs / 1000).toFixed(1) + 's' : '—' %></span></div>
+    </div>
+
+    <div class="game-wrap">
+      <canvas id="gameCanvas" width="360" height="600"></canvas>
+      <div class="game-overlay" id="gameOverlay">
+        <div class="game-overlay-card">
+          <div class="game-emoji" id="gOvEmoji">🏎️</div>
+          <h2 id="gOvTitle">Ready to race?</h2>
+          <p id="gOvText">Reach <%= cfg.goalMeters %> m. Tap the left or right side of the road to change lanes. You have 3 lives.</p>
+          <button type="button" class="btn btn-primary" id="gStart" style="width:auto;padding:13px 34px">Start race</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-pad">
+      <button type="button" class="game-pad-btn" id="gLeft" aria-label="Steer left">◀</button>
+      <button type="button" class="game-pad-btn" id="gRight" aria-label="Steer right">▶</button>
+    </div>
+    <p class="hint" style="text-align:center;margin-top:8px">Phone: tap left / right of the road or use the buttons · Keyboard: ← → or A / D</p>
+
+    <div class="dash-panel" style="margin-top:20px">
+      <div class="dash-panel-title">Fastest this week</div>
+      <% if (!leaderboard.length) { %>
+        <p style="margin:0;color:var(--text-faint)">No winners yet — be the first.</p>
+      <% } else { %>
+        <% leaderboard.forEach(function (r, i) { %>
+          <div class="game-row"><span class="game-rank"><%= i + 1 %></span><span class="game-name"><%= r.name %></span><span class="mono"><%= (r.best / 1000).toFixed(1) %>s</span></div>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+</div>
+<script>window.GAME_GOAL = <%= cfg.goalMeters %>; window.GAME_CAP = <%= cfg.dailyWinCap %>;</script>
+<script src="/js/car-game.js"></script>
+<%- include('partials/foot') %>

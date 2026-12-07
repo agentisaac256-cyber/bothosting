@@ -1,0 +1,30 @@
+FILES TO UPLOAD (keep folder structure)
+
+NEW      src/services/marzCountries.ts
+REPLACE  README.md
+REPLACE  UPLOAD-THESE-FILES.txt
+REPLACE  src/config.ts          ← secrets removed (required for GitHub push)
+REPLACE  .env.example
+REPLACE  src/db.ts
+REPLACE  src/public/css/style.css
+REPLACE  src/routes/community.ts
+REPLACE  src/routes/dashboard.ts
+REPLACE  src/routes/payments.ts
+REPLACE  src/services/marzpay.ts
+REPLACE  src/services/notifications.ts
+REPLACE  src/types.ts
+REPLACE  src/views/admin-payments.ejs
+REPLACE  src/views/community.ejs
+REPLACE  src/views/topup-status.ejs
+REPLACE  src/views/topup.ejs
+
+NEW      scripts/setup-termux.sh
+NEW      scripts/upload-to-github.sh
+
+IMPORTANT — GitHub secret scanning
+src/config.ts no longer contains real API keys / passwords.
+Set them as Environment Variables on Railway/Render (or in local .env).
+If git still refuses to push because of an OLD commit that had the secrets,
+either:
+  1. Visit the "allow the secret" link GitHub shows, OR
+  2. Rewrite history (advanced) — see README.

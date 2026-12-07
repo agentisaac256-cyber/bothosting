@@ -1,0 +1,119 @@
+<!-- Persistent topbar — sits above the page content on every dashboard
+     page (included once, from partials/sidebar.ejs). Unlike the sidebar,
+     this never goes off-canvas, so notifications/theme/account are always
+     one tap away, even on mobile with the sidebar closed. -->
+<header class="app-topbar">
+  <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a href="/dashboard" class="app-topbar-brand">
+    <img src="/images/logo.jpg" alt="<%= siteName %> logo" class="brand-mark-img">
+    <span><%= siteName %><span class="dot">.</span></span>
+  </a>
+
+  <div class="app-topbar-right">
+    <a href="/my-coins" class="balance-chip app-topbar-balance" title="JC balance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg>
+      <%= user.coins %> JC
+    </a>
+
+    <div class="notif-wrap">
+      <button type="button" class="notif-bell" id="notifBell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-badge" id="notifBadge"></span>
+      </button>
+      <div class="notif-panel" id="notifPanel">
+        <div class="notif-panel-header">
+          <h4>Notifications</h4>
+          <button type="button" class="notif-mark-all" id="notifMarkAll">Mark all read</button>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-loading">Loading…</div>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+
+    <div class="corner-menu app-topbar-account" id="accountMenu">
+      <button type="button" class="app-topbar-avatar-btn" id="accountMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">
+        <% if (user.avatar_updated_at) { %>
+          <img class="app-topbar-avatar-img" src="/avatar/<%= user.id %>?v=<%= user.avatar_updated_at %>" alt="">
+        <% } else { %>
+          <%= (user.username || user.email).charAt(0).toUpperCase() %>
+        <% } %>
+      </button>
+      <div class="corner-dropdown app-topbar-account-dropdown">
+        <div class="app-topbar-account-header">
+          <div class="name"><%= user.username || user.email.split('@')[0] %></div>
+          <div class="email"><%= user.email %></div>
+        </div>
+        <div class="corner-divider"></div>
+        <a class="corner-link" href="/my-coins">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg>
+          <span>My Coins</span>
+        </a>
+        <a class="corner-link" href="/topup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 10.5a2 2 0 0 1 2-1.5h1a2 2 0 1 1 0 4h-1a2 2 0 1 0 0 4h1a2 2 0 0 0 2-1.5"/></svg>
+          <span>Buy Coins</span>
+        </a>
+        <a class="corner-link" href="/my-profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+          <span>My Profile</span>
+        </a>
+        <a class="corner-link" href="/support">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Support</span>
+        </a>
+        <div class="corner-divider"></div>
+        <form method="POST" action="/logout">
+          <button type="submit" class="corner-link corner-link-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+            <span>Sign out</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</header>
+<script>
+  (function () {
+    // Account menu open/close — same pattern as the old corner-menu.
+    var menu = document.getElementById('accountMenu');
+    var btn = document.getElementById('accountMenuBtn');
+    if (menu && btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = menu.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.contains(e.target)) {
+          menu.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    // Theme toggle — mirrors the early-init check in partials/head.ejs
+    // (no attribute = dark, data-theme="light" = light) and writes the
+    // same 'theme' localStorage key that init reads on the next load.
+    var themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+      themeToggle.addEventListener('click', function () {
+        var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        if (isLight) {
+          document.documentElement.removeAttribute('data-theme');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+        try {
+          localStorage.setItem('theme', isLight ? 'dark' : 'light');
+        } catch (e) {}
+      });
+    }
+  })();
+</script>

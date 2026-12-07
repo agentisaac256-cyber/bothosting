@@ -1,0 +1,219 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>My Bots</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/deploy" class="btn btn-primary">+ Deploy Bot</a>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px">Manage everything you've deployed — see how long each bot will stay alive, check logs, edit variables, restart or stop.</p>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <% if (deployments.length) { %>
+      <div class="mb-summary">
+        <a href="/my-coins" class="mb-stat">
+          <span class="mb-stat-label">Balance</span>
+          <span class="mb-stat-value"><%= user.coins %> <small>JC</small></span>
+        </a>
+        <div class="mb-stat">
+          <span class="mb-stat-label">Running</span>
+          <span class="mb-stat-value"><%= summary.running %><small> / <%= summary.total %></small></span>
+        </div>
+        <div class="mb-stat">
+          <span class="mb-stat-label">Cost</span>
+          <span class="mb-stat-value"><%= summary.dailyBurn %> <small>JC/day</small></span>
+        </div>
+        <div class="mb-stat <%= summary.lowRunway ? 'mb-stat-warn' : '' %>">
+          <span class="mb-stat-label">Coins last</span>
+          <span class="mb-stat-value"><%= summary.runwayLabel || '—' %></span>
+        </div>
+      </div>
+      <% if (summary.packageUntil) { %>
+        <div class="mb-ok">Package month active — your first <%= summary.freeBots %> bots renew with no coin deduction until <span class="js-local-time" data-ts="<%= summary.packageUntil %>"></span>.</div>
+      <% } %>
+      <% if (summary.lowRunway) { %>
+        <div class="mb-warn">
+          <span>Your coins won't cover another renewal soon — bots pause automatically when a renewal can't be paid (nothing is deleted). Claim your <%= summary.claimCoins %> JC every day on the dashboard to keep one bot online for free.</span>
+          <a href="/dashboard" class="btn btn-ghost">Claim</a>
+          <a href="/topup" class="btn btn-primary">Top up</a>
+        </div>
+      <% } %>
+    <% } %>
+
+    <% if (!deployments.length) { %>
+      <div class="empty-state">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="34" height="34"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>
+        <h3>No bots deployed yet</h3>
+        <p>Once you deploy one, it'll show up here for you to manage.</p>
+        <a href="/deploy" class="btn btn-primary" style="max-width:220px;margin:0 auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15" style="vertical-align:-2px;margin-right:5px"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Deploy a bot</a>
+      </div>
+    <% } %>
+
+    <div class="bot-instance-grid">
+      <% deployments.forEach(function(d) { %>
+        <div class="bot-instance-card">
+          <div class="bot-instance-top">
+            <div class="bot-instance-identity">
+              <div class="bot-icon <%= d.bot ? d.bot.cssClass : 'b1' %><%= d.bot && d.bot.imageUrl ? ' has-img' : '' %>"><% if (d.bot && d.bot.imageUrl) { %><img class="bot-icon-img" src="<%= d.bot.imageUrl %>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><% } %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg><span class="bot-icon-letter"><%= d.bot ? d.bot.initial : '?' %></span></div>
+              <div class="bot-instance-meta">
+                <div class="app-name" title="<%= d.app_name %>"><%= d.app_name %></div>
+                <div class="bot-slug"><%= d.bot ? d.bot.name : d.bot_slug %></div>
+              </div>
+            </div>
+            <div class="bot-instance-side">
+              <span class="badge badge-<%= d.status %>"><%= d.status %></span>
+              <div class="row-menu" data-row-id="<%= d.id %>">
+                <button class="row-dots" type="button" aria-label="Actions">⋮</button>
+                <div class="row-dropdown">
+                  <a class="row-action" href="/deploy/status/<%= d.id %>">Edit session ID</a>
+                  <% if (d.status === 'succeeded') { %>
+                    <form method="POST" action="/my-bots/<%= d.id %>/redeploy"><button class="row-action" type="submit">Redeploy latest code</button></form>
+                    <form method="POST" action="/my-bots/<%= d.id %>/stop"><button class="row-action" type="submit">Stop app</button></form>
+                  <% } %>
+                  <div class="corner-divider"></div>
+                  <form method="POST" action="/my-bots/<%= d.id %>/delete" class="confirm-delete">
+                    <button class="row-action danger" type="submit">Delete</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <% if (d.runtime) { %>
+            <div class="mb-life" data-renews="<%= d.runtime.renewsAt %>" data-period-ms="<%= summary.periodHours * 3600000 %>" data-extra-ms="<%= d.runtime.extraPeriods * summary.periodHours * 3600000 %>">
+              <div class="mb-life-row">
+                <span class="mb-life-chip <%= d.runtime.msLeftInPeriod < 3 * 3600000 && !d.runtime.canCoverNextRenewal ? 'warn' : '' %>">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <b class="js-period-left"><%= d.periodLeftLabel %></b> left
+                </span>
+                <span class="mb-life-total">
+                  Lives <b class="js-total-left"><%= d.totalLeftLabel %></b> on your coins
+                </span>
+              </div>
+              <div class="mb-life-bar"><div class="mb-life-bar-fill js-life-bar" style="width:<%= Math.min(100, Math.round(d.runtime.msLeftInPeriod / (summary.periodHours * 3600000) * 100)) %>%"></div></div>
+              <div class="mb-life-note">
+                <% if (d.freeRide) { %>
+                  <b style="color:var(--success)">Package month</b> · no coins deducted until <span class="js-local-time" data-ts="<%= summary.packageUntil %>"></span>
+                <% } else if (d.runtime.canCoverNextRenewal) { %>
+                  Renews <span class="js-local-time" data-ts="<%= d.runtime.renewsAt %>"></span> for <%= summary.cost %> JC · balance covers <%= d.runtime.extraPeriods %> more renewal<%= d.runtime.extraPeriods === 1 ? '' : 's' %>
+                <% } else { %>
+                  Paid until <span class="js-local-time" data-ts="<%= d.runtime.renewsAt %>"></span> — <a href="/topup">top up</a> to keep it running past then
+                <% } %>
+              </div>
+            </div>
+          <% } else if (d.status === 'stopped') { %>
+            <div class="mb-life"><div class="mb-life-note">Paused — resume it to start the clock again (<%= summary.cost %> JC per <%= summary.periodHours %>h).</div></div>
+          <% } %>
+
+          <% if (d.failure_message) { %>
+            <p class="bot-instance-failure"><%= d.failure_message %></p>
+          <% } %>
+
+          <div class="bot-instance-actions">
+            <% if (d.status === 'succeeded' || d.status === 'stopped') { %>
+              <a class="btn btn-ghost" href="/my-bots/<%= d.id %>/logs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13" style="vertical-align:-2px;margin-right:4px"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Logs</a>
+              <a class="btn btn-ghost" href="/my-bots/<%= d.id %>/env"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13" style="vertical-align:-2px;margin-right:4px"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3"/></svg>Env</a>
+              <a class="btn btn-ghost" href="/topup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Top up</a>
+            <% } %>
+            <% if (d.status === 'succeeded') { %>
+              <form method="POST" action="/my-bots/<%= d.id %>/restart" style="display:flex;flex:1">
+                <button class="btn btn-ghost" type="submit" style="width:100%">Restart</button>
+              </form>
+              <form method="POST" action="/my-bots/<%= d.id %>/stop" style="display:flex;flex:1" class="confirm-stop">
+                <button class="btn btn-ghost mb-btn-warn" type="submit" style="width:100%">Stop</button>
+              </form>
+              <% if (d.heroku_app_url) { %>
+                <a class="btn btn-ghost" href="<%= d.heroku_app_url %>" target="_blank" rel="noopener">Open</a>
+              <% } %>
+            <% } else if (d.status === 'stopped') { %>
+              <form method="POST" action="/my-bots/<%= d.id %>/resume" style="display:flex;flex:1">
+                <button class="btn btn-primary" type="submit" style="width:100%">Resume</button>
+              </form>
+            <% } else if (d.status === 'pending') { %>
+              <a class="btn btn-secondary" href="/deploy/status/<%= d.id %>" style="flex:1">View deploy status</a>
+            <% } else { %>
+              <a class="btn btn-ghost" href="/deploy/status/<%= d.id %>" style="flex:1">View details</a>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+
+    <% if (deployments.length) { %>
+      <div class="mb-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <p>Bots run on dedicated infrastructure, so they stay online on their own — even while <%= siteName %> itself is restarted or updated. <b>Time left</b> is paid time plus the renewals your coins can still cover, split across your running bots. If a renewal can't be paid the bot is paused, never deleted.</p>
+      </div>
+    <% } %>
+  </div>
+</div>
+<script>
+  (function () {
+    // Live countdowns + local-time labels.
+    function fmt(ms) {
+      if (!(ms > 0)) return '0m';
+      var t = Math.floor(ms / 60000), d = Math.floor(t / 1440), h = Math.floor((t % 1440) / 60), m = t % 60;
+      if (d > 0) return h > 0 ? d + 'd ' + h + 'h' : d + 'd';
+      if (h > 0) return h + 'h ' + m + 'm';
+      return Math.max(1, m) + 'm';
+    }
+    function tick() {
+      document.querySelectorAll('.mb-life[data-renews]').forEach(function (el) {
+        var renews = Number(el.getAttribute('data-renews'));
+        var period = Number(el.getAttribute('data-period-ms'));
+        var extra = Number(el.getAttribute('data-extra-ms'));
+        var left = Math.max(0, renews - Date.now());
+        var p = el.querySelector('.js-period-left'); if (p) p.textContent = fmt(left);
+        var t = el.querySelector('.js-total-left'); if (t) t.textContent = fmt(left + extra);
+        var b = el.querySelector('.js-life-bar'); if (b) b.style.width = Math.min(100, Math.round(left / period * 100)) + '%';
+      });
+    }
+    document.querySelectorAll('.js-local-time').forEach(function (el) {
+      var d = new Date(Number(el.getAttribute('data-ts')));
+      el.textContent = d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    });
+    tick();
+    setInterval(tick, 30000);
+
+    document.querySelectorAll('.confirm-stop').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        if (!confirm('Stop this bot? It goes offline until you resume it.')) e.preventDefault();
+      });
+    });
+  })();
+</script>
+<script>
+  (function () {
+    document.addEventListener('click', function (e) {
+      var dotsBtn = e.target.closest('.row-dots');
+      var openMenus = document.querySelectorAll('.row-menu.open');
+
+      if (dotsBtn) {
+        var menu = dotsBtn.closest('.row-menu');
+        var wasOpen = menu.classList.contains('open');
+        openMenus.forEach(function (m) { m.classList.remove('open'); });
+        if (!wasOpen) menu.classList.add('open');
+        e.stopPropagation();
+        return;
+      }
+
+      if (!e.target.closest('.row-dropdown')) {
+        openMenus.forEach(function (m) { m.classList.remove('open'); });
+      }
+    });
+
+    document.querySelectorAll('.confirm-delete').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        if (!confirm('Delete this app? This cannot be undone.')) e.preventDefault();
+      });
+    });
+  })();
+</script>
+<%- include('partials/foot') %>

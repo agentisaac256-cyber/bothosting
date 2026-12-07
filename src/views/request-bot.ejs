@@ -1,0 +1,135 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Request a Bot</h1>
+      </div>
+      <div class="page-header-actions">
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px">Built a WhatsApp bot? Get it added to the deploy catalog so anyone can deploy it here.</p>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="profile-tabs">
+      <button class="profile-tab-btn active" data-tab="new">New request</button>
+      <button class="profile-tab-btn" data-tab="mine">My requests<% if (requests.length) { %> (<%= requests.length %>)<% } %></button>
+    </div>
+
+    <div class="profile-tab-panel active" id="tab-new">
+      <div class="dash-panel">
+        <div class="dash-panel-title">Requirements</div>
+        <p style="margin-bottom:10px">Your repo needs two files at its root, on the branch you enter below:</p>
+        <p style="margin-bottom:10px"><code>jexhost.json</code> — ownership, display info, and the env vars the deploy form will ask for.</p>
+        <p style="margin-bottom:10px"><code>app.json</code> — the file Heroku itself reads to actually build and deploy the app. Without this one, jexhost.json alone won't stop your bot from being approved, but every real deploy of it will fail. See <a href="https://devcenter.heroku.com/articles/app-json-schema" target="_blank" rel="noopener" style="color:var(--accent)">Heroku's app.json schema ↗</a> if you don't have one yet.</p>
+        <pre style="background:rgba(0,0,0,0.35);border:1px solid var(--border-soft);border-radius:10px;padding:14px 16px;font-size:12.5px;overflow-x:auto;margin:0 0 16px"><code>{
+  "bot-name": "Your Bot Name",
+  "owner-verification": "your-account-email@example.com",
+  "tagline": "One short line about your bot",
+  "documentation-link": "https://github.com/you/your-bot#readme",
+  "session-helper-url": "",
+  "env": {
+    "SESSION_ID": {
+      "description": "Paired WhatsApp session string",
+      "required": true
+    },
+    "BOT_NAME": {
+      "description": "Display name shown in bot replies",
+      "required": false,
+      "value": "MyBot"
+    }
+  }
+}</code></pre>
+        <p style="font-size:12.5px;color:var(--text-faint)"><code>owner-verification</code> must exactly match your account email (<%= user.email %>), or the request is rejected automatically. <code>session-helper-url</code> is optional — leave it blank to use the platform's shared pairing site. <code>env</code> follows the same shape as Heroku's app.json — <code>SESSION_ID</code> is always treated as required even if you leave it out.</p>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title">Submit your repo</div>
+        <form method="POST" action="/request-bot" enctype="multipart/form-data">
+          <div class="field">
+            <label>Repository</label>
+            <input type="text" name="repo" placeholder="yourname/your-bot" required>
+            <p class="hint">Format: owner/repository, e.g. XdKing2/MALVIN-XD.</p>
+          </div>
+          <div class="field">
+            <label>Bot image <span class="unit">required</span></label>
+            <div class="img-pick">
+              <div class="img-pick-preview" id="imgPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="26" height="26"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/></svg></div>
+              <div class="img-pick-fields">
+                <input type="file" name="image" id="imgFile" accept="image/png,image/jpeg,image/webp,image/gif">
+                <input type="url" name="imageUrl" id="imgUrl" placeholder="…or paste a direct image link (https://…)">
+              </div>
+            </div>
+            <p class="hint">Shown on your bot's card in the catalog. Square works best — PNG, JPG, WebP or GIF, up to 1MB.</p>
+          </div>
+          <div class="settings-field-grid" style="margin-bottom:16px">
+            <div class="field">
+              <label>Branch</label>
+              <input type="text" name="branch" placeholder="main" value="main">
+            </div>
+            <div class="field">
+              <label>Suggested deploy cost <span class="unit">JC</span></label>
+              <input type="number" name="costCoins" min="1" max="500" value="10">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:auto;padding:11px 24px">Submit request</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="profile-tab-panel" id="tab-mine">
+      <% if (!requests.length) { %>
+        <div class="empty-state">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="34" height="34"><path d="M21 8L12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
+          <h3>No requests yet</h3>
+          <p>Submit a repo from the "New request" tab and it'll show up here.</p>
+        </div>
+      <% } %>
+      <% requests.forEach(function(r) { %>
+        <div class="dash-panel" style="margin-bottom:12px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <% if (r.image_url) { %><img class="req-thumb" src="<%= r.image_url %>" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><% } %>
+              <div>
+              <div style="font-weight:600;color:var(--text)"><%= r.name %></div>
+              <div class="mono" style="font-size:12.5px;color:var(--text-faint)"><%= r.owner %>/<%= r.repo %> · <%= r.branch %></div>
+              </div>
+            </div>
+            <span class="badge badge-<%= r.status === 'approved' ? 'succeeded' : (r.status === 'rejected' ? 'failed' : 'pending') %>"><%= r.status %></span>
+          </div>
+          <% if (r.status === 'rejected' && r.review_note) { %>
+            <p style="font-size:12.5px;color:var(--text-faint);margin:8px 0 0">Reason: <%= r.review_note %></p>
+          <% } %>
+          <% if (r.status === 'pending') { %>
+            <form method="POST" action="/request-bot/<%= r.id %>/cancel" style="margin-top:10px">
+              <button type="submit" class="btn btn-ghost" style="width:auto;padding:7px 14px;font-size:12.5px">Withdraw</button>
+            </form>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var file = document.getElementById('imgFile'), url = document.getElementById('imgUrl'), box = document.getElementById('imgPreview');
+    function show(src) { box.innerHTML = ''; var i = new Image(); i.src = src; i.alt = ''; box.appendChild(i); }
+    file.addEventListener('change', function () {
+      if (file.files[0]) { if (file.files[0].size > 1048576) { alert('That image is over 1MB.'); file.value = ''; return; } show(URL.createObjectURL(file.files[0])); }
+    });
+    url.addEventListener('change', function () { if (/^https:\/\//i.test(url.value)) show(url.value); });
+  })();
+  document.querySelectorAll('.profile-tab-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.profile-tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.profile-tab-panel').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+</script>
+<%- include('partials/foot') %>

@@ -1,0 +1,120 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/admin-sidebar') %>
+  <div class="main-content" style="padding-bottom:90px">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Devs Page</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/developers" target="_blank" class="btn btn-secondary">View live page</a>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px">Edit who shows up on <a href="/developers" target="_blank" style="color:var(--accent)">/developers</a>. Changes save immediately, no redeploy needed.</p>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <form method="POST" action="/admin/devs" id="devsForm">
+      <div id="devsList"></div>
+
+      <button type="button" class="btn btn-secondary" id="addDevBtn" style="width:auto;padding:10px 18px;margin-bottom:20px">+ Add developer</button>
+      <br>
+      <button type="submit" class="btn btn-primary" style="width:auto;padding:11px 22px">Save changes</button>
+    </form>
+  </div>
+</div>
+
+<template id="devCardTemplate">
+  <div class="settings-group dev-card" style="position:relative">
+    <button type="button" class="btn btn-ghost remove-dev-btn" style="position:absolute;top:16px;right:16px;width:auto;padding:6px 12px;font-size:12px;color:var(--danger)">Remove</button>
+    <div class="settings-field-grid">
+      <div class="field">
+        <label>Name</label>
+        <input type="text" data-field="name" placeholder="e.g. Kelvin Tech">
+      </div>
+      <div class="field">
+        <label>Role</label>
+        <input type="text" data-field="role" placeholder="e.g. Founder &amp; Full-Stack Engineer">
+      </div>
+      <div class="field">
+        <label>Badge</label>
+        <input type="text" data-field="badge" placeholder="e.g. Owner, Lead Dev">
+      </div>
+      <div class="field">
+        <label>Avatar image URL</label>
+        <input type="text" data-field="avatarUrl" placeholder="https://...">
+      </div>
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>Bio</label>
+      <textarea data-field="bio" rows="2" placeholder="Short bio shown on the card"></textarea>
+    </div>
+    <div class="settings-field-grid" style="margin-top:14px">
+      <div class="field">
+        <label>GitHub URL</label>
+        <input type="text" data-field="github" placeholder="https://github.com/...">
+      </div>
+      <div class="field">
+        <label>WhatsApp URL</label>
+        <input type="text" data-field="whatsapp" placeholder="https://wa.me/...">
+      </div>
+      <div class="field">
+        <label>YouTube URL</label>
+        <input type="text" data-field="youtube" placeholder="https://youtube.com/@...">
+      </div>
+      <div class="field">
+        <label>WhatsApp Channel URL</label>
+        <input type="text" data-field="whatsappChannel" placeholder="https://whatsapp.com/channel/...">
+      </div>
+      <div class="field">
+        <label>Telegram URL</label>
+        <input type="text" data-field="telegram" placeholder="https://t.me/...">
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  (function () {
+    var devs = <%- JSON.stringify(devs || []) %>;
+    var list = document.getElementById('devsList');
+    var template = document.getElementById('devCardTemplate');
+    var form = document.getElementById('devsForm');
+
+    function addCard(dev) {
+      dev = dev || {};
+      var index = list.children.length;
+      var node = template.content.cloneNode(true);
+      var card = node.querySelector('.dev-card');
+      card.querySelectorAll('[data-field]').forEach(function (el) {
+        var key = el.getAttribute('data-field');
+        el.name = 'devs[' + index + '][' + key + ']';
+        if (dev[key]) el.value = dev[key];
+      });
+      card.querySelector('.remove-dev-btn').addEventListener('click', function () {
+        card.remove();
+        reindex();
+      });
+      list.appendChild(card);
+    }
+
+    // Renumbers field names after a card is removed so devs[] stays a
+    // clean contiguous array server-side.
+    function reindex() {
+      Array.prototype.forEach.call(list.children, function (card, index) {
+        card.querySelectorAll('[data-field]').forEach(function (el) {
+          var key = el.getAttribute('data-field');
+          el.name = 'devs[' + index + '][' + key + ']';
+        });
+      });
+    }
+
+    devs.forEach(addCard);
+    if (!devs.length) addCard();
+
+    document.getElementById('addDevBtn').addEventListener('click', function () { addCard(); });
+  })();
+</script>
+<%- include('partials/foot') %>

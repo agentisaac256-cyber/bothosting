@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# TypeScript build output
+dist/
+*.tsbuildinfo
+
+# NOTE: src/config.ts is intentionally NOT listed here (it used to be —
+# that's exactly why it went missing from a real deploy: git never
+# pushed it, so Render couldn't find it). It holds real credentials,
+# so treat the repo itself as sensitive, or move to env vars later —
+# see the comment at the top of src/config.ts.
+
+.env
+.env.local
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

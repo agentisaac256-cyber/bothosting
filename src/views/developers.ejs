@@ -1,0 +1,174 @@
+<%- include('partials/head') %>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  .devs-page {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    padding: 40px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--text);
+  }
+
+  .devs-back {
+    align-self: flex-start;
+    max-width: 600px; width: 100%; margin: 0 auto 28px;
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13.5px; color: var(--text-dim);
+    text-decoration: none;
+  }
+  .devs-back img { width: 22px; height: 22px; border-radius: 6px; box-shadow: 0 0 0 1px var(--border-soft); }
+  .devs-back:hover { color: var(--text); }
+  .devs-back .arrow { font-family: var(--font-mono); }
+
+  .devs-header { text-align: center; margin-bottom: 40px; }
+  .devs-header h1 {
+    font-family: var(--font-display);
+    font-size: 2.4rem;
+    font-weight: 700;
+    margin: 0 0 10px;
+    letter-spacing: -0.01em;
+  }
+  .devs-header h1 .grad {
+    background: var(--accent-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .devs-header p { color: var(--text-dim); font-size: 1.05rem; margin: 0; }
+
+  .devs-container { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 600px; }
+
+  .devs-card {
+    position: relative;
+    background: rgba(var(--bg-glass-rgb), 0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .devs-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 16px 32px rgba(var(--accent-rgb), 0.16); }
+
+  .devs-profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .devs-avatar-container { position: relative; width: 70px; height: 70px; flex-shrink: 0; }
+  .devs-avatar-ring { width: 100%; height: 100%; border-radius: 50%; background: var(--role-color, var(--accent-grad)); padding: 2px; }
+  .devs-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid var(--bg-raised); display: block; background: var(--bg-raised); }
+  .devs-badge-role {
+    position: absolute; bottom: -8px; left: 2px; z-index: 2;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 21px; box-sizing: border-box;
+    padding: 0 10px; border-radius: 20px;
+    font-family: var(--font-body); font-size: 0.65rem; font-weight: 700; line-height: 1;
+    white-space: nowrap;
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: var(--text);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+  }
+  .devs-badge-owner { background: rgba(245, 166, 35, 0.22); border-color: rgba(245, 166, 35, 0.55); color: #ffcf7a; }
+  .devs-badge-lead { background: rgba(35, 224, 196, 0.2); border-color: rgba(35, 224, 196, 0.55); color: #7cf5e3; }
+
+  .devs-user-info { min-width: 0; }
+  .devs-user-info h2 { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; margin: 0 0 9px; color: var(--text); }
+  .devs-role-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-soft);
+    color: var(--text-dim); font-size: 0.85rem;
+    padding: 6px 13px; border-radius: 20px;
+  }
+  .devs-role-badge i { font-size: 12px; color: var(--accent-strong); }
+
+  .devs-bio { color: var(--text-dim); font-size: 0.93rem; line-height: 1.65; margin-bottom: 20px; border-top: 1px solid var(--border-soft); padding-top: 16px; }
+
+  .devs-social-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .devs-social-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-soft);
+    color: var(--icon-color, var(--text-faint));
+    text-decoration: none; font-size: 15px;
+    transition: all 0.15s ease;
+  }
+  .devs-social-btn:hover { background: var(--icon-color, var(--accent)); color: #0c0820; border-color: transparent; transform: translateY(-3px); }
+  .devs-social-btn.gh { --icon-color: #f0f6fc; }
+  .devs-social-btn.wa { --icon-color: #25D366; }
+  .devs-social-btn.yt { --icon-color: #FF0000; }
+  .devs-social-btn.tg { --icon-color: #29a9eb; }
+
+  .devs-btn-profile {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 12px;
+    background: rgba(255,255,255,0.04);
+    color: var(--accent-strong);
+    text-decoration: none; border-radius: 10px;
+    font-weight: 600; font-size: 0.92rem;
+    border: 1px solid var(--border-soft);
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .devs-btn-profile:hover { background: var(--accent-grad); color: var(--accent-ink); border-color: transparent; }
+
+  .devs-empty { color: var(--text-faint); text-align: center; padding: 60px 0; }
+</style>
+
+<div class="devs-page">
+  <a href="/" class="devs-back"><img src="/images/logo.jpg" alt="<%= siteName %> logo"><span class="arrow">&larr;</span> Back to <%= siteName %></a>
+
+  <div class="devs-header">
+    <h1>Meet the <span class="grad">Developers</span></h1>
+    <p>The people behind <%= siteName %></p>
+  </div>
+
+  <% if (!devs || !devs.length) { %>
+    <p class="devs-empty">No developer profiles have been added yet.</p>
+  <% } else { %>
+    <div class="devs-container">
+      <% devs.forEach(function (dev) { %>
+        <%
+          var badgeLower = String(dev.badge || '').toLowerCase();
+          var badgeClass = 'devs-badge-role';
+          var roleColor = null;
+          if (badgeLower === 'owner') {
+            badgeClass += ' devs-badge-owner';
+            roleColor = 'linear-gradient(135deg, #f5a623, #e37e23)';
+          } else if (badgeLower.indexOf('lead') !== -1) {
+            badgeClass += ' devs-badge-lead';
+            roleColor = 'linear-gradient(135deg, #23e0c4, #23a8e0)';
+          }
+        %>
+        <div class="devs-card"<% if (roleColor) { %> style="--role-color: <%= roleColor %>;"<% } %>>
+          <div class="devs-profile-header">
+            <div class="devs-avatar-container">
+              <div class="devs-avatar-ring">
+                <% if (dev.avatarUrl) { %><img src="<%= dev.avatarUrl %>" alt="<%= dev.name %>" class="devs-avatar"><% } else { %><span class="devs-avatar"></span><% } %>
+              </div>
+              <% if (dev.badge) { %><span class="<%= badgeClass %>"><%= dev.badge %></span><% } %>
+            </div>
+            <div class="devs-user-info">
+              <h2><%= dev.name %></h2>
+              <% if (dev.role) { %><div class="devs-role-badge"><i class="fas fa-code"></i> <%= dev.role %></div><% } %>
+            </div>
+          </div>
+          <% if (dev.bio) { %><div class="devs-bio"><%= dev.bio %></div><% } %>
+          <% if (dev.github || dev.whatsapp || dev.youtube || dev.whatsappChannel || dev.telegram) { %>
+            <div class="devs-social-links">
+              <% if (dev.github) { %><a href="<%= dev.github %>" target="_blank" rel="noopener" class="devs-social-btn gh" title="GitHub"><i class="fab fa-github"></i></a><% } %>
+              <% if (dev.whatsapp) { %><a href="<%= dev.whatsapp %>" target="_blank" rel="noopener" class="devs-social-btn wa" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+              <% if (dev.youtube) { %><a href="<%= dev.youtube %>" target="_blank" rel="noopener" class="devs-social-btn yt" title="YouTube"><i class="fab fa-youtube"></i></a><% } %>
+              <% if (dev.whatsappChannel) { %><a href="<%= dev.whatsappChannel %>" target="_blank" rel="noopener" class="devs-social-btn wa" title="WhatsApp Channel"><i class="fas fa-bullhorn"></i></a><% } %>
+              <% if (dev.telegram) { %><a href="<%= dev.telegram %>" target="_blank" rel="noopener" class="devs-social-btn tg" title="Telegram"><i class="fab fa-telegram"></i></a><% } %>
+            </div>
+          <% } %>
+          <% if (dev.github) { %><a href="<%= dev.github %>" target="_blank" rel="noopener" class="devs-btn-profile"><i class="fab fa-github"></i> View Profile</a><% } %>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,46 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Environment</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/my-bots" class="btn btn-ghost">← My Bots</a>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px"><span class="mono"><%= deployment.app_name %></span> — the settings this bot was deployed with. Saving restarts the bot to apply them.</p>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="dash-panel">
+      <form method="POST" action="/my-bots/<%= deployment.id %>/env" autocomplete="off">
+        <% fields.forEach(function (f) { %>
+          <div class="field">
+            <label for="env_<%= f.key %>"><span class="mono"><%= f.key %></span><% if (f.required) { %> <span class="unit">required</span><% } %></label>
+            <div class="env-input-wrap">
+              <input type="<%= /SESSION|TOKEN|KEY|SECRET|PASS/i.test(f.key) ? 'password' : 'text' %>" id="env_<%= f.key %>" name="env_<%= f.key %>" value="<%= f.value %>" <%= f.required ? 'required' : '' %> spellcheck="false">
+              <% if (/SESSION|TOKEN|KEY|SECRET|PASS/i.test(f.key)) { %><button type="button" class="env-reveal" data-target="env_<%= f.key %>">Show</button><% } %>
+            </div>
+            <% if (f.description) { %><p class="hint"><%= f.description %></p><% } %>
+          </div>
+        <% }) %>
+        <button type="submit" class="btn btn-primary" style="width:auto;padding:11px 24px">Save &amp; restart</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.env-reveal').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = document.getElementById(b.getAttribute('data-target'));
+      var show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      b.textContent = show ? 'Hide' : 'Show';
+    });
+  });
+</script>
+<%- include('partials/foot') %>

@@ -1,0 +1,353 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="deploy-hero">
+      <div class="deploy-hero-tag">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg></span>
+        WhatsApp Bot Platform
+      </div>
+      <h2 class="deploy-hero-title">Deploy Your Bot</h2>
+      <p class="deploy-hero-sub">Choose from <%= bots.length %> bot<%= bots.length === 1 ? '' : 's' %> below and get your WhatsApp bot running in seconds.</p>
+    </div>
+
+    <form method="POST" action="/deploy-from-url" class="dash-panel" id="repoDeploy" style="margin-bottom:18px">
+      <div class="dash-panel-title" style="display:flex;align-items:center;gap:8px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+        Deploy any bot from a GitHub link
+      </div>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--text-dim)">Not in the list? Paste the link of a <b>public</b> GitHub repository and deploy it.</p>
+      <div class="field" style="margin-bottom:10px">
+        <input type="text" name="repo_url" class="mono-field" placeholder="https://github.com/owner/bot-repo" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="300">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="repoDeployBtn">Continue</button>
+      <p style="margin:10px 0 0;font-size:12px;color:var(--text-faint)">The bot runs on our servers with your settings. Only deploy code you trust.</p>
+    </form>
+    <script>
+      (function () {
+        var f = document.getElementById('repoDeploy'), b = document.getElementById('repoDeployBtn');
+        if (f) f.addEventListener('submit', function () { b.disabled = true; b.textContent = 'Checking the repository…'; });
+      })();
+    </script>
+
+    <div class="deploy-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="botSearch" placeholder="Search bots…" autocomplete="off">
+      <button type="button" class="deploy-fav-filter" id="favFilterBtn" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.2 1.3 6-5.4-3-5.4 3 1.3-6-4.6-4.2 6.1-.6z"/></svg>
+        <span>Favorites</span>
+      </button>
+    </div>
+
+    <div class="deploy-sort" id="sortBar">
+      <span class="deploy-sort-label">Sort</span>
+      <button type="button" class="deploy-chip active" data-sort="popular">Popular</button>
+      <button type="button" class="deploy-chip" data-sort="newest">Newest</button>
+      <button type="button" class="deploy-chip" data-sort="cheapest">Cheapest</button>
+      <button type="button" class="deploy-chip" data-sort="name">A–Z</button>
+      <span class="deploy-sort-label" style="margin-left:6px">Filter</span>
+      <button type="button" class="deploy-chip" id="affordBtn" aria-pressed="false">I can afford</button>
+    </div>
+
+    <div class="step-label">Available bots<span class="count-badge" id="botCount"><%= bots.length %></span></div>
+
+    <% var maxActive = bots.reduce(function (m, b) { return Math.max(m, b.activeCount); }, 0); %>
+    <% var topBot = null; %>
+    <%# No "Most deployed" spotlight card any more — every bot is listed equally in the grid below. %>
+
+    <% if (topBot) { %>
+      <div class="deploy-bot-hero" data-slug="<%= topBot.slug %>">
+        <a class="deploy-bot-cover" href="/deploy/<%= topBot.slug %>" aria-label="Deploy <%= topBot.name %>"></a>
+        <div class="deploy-bot-hero-icon bot-icon deploy-bot-icon <%= topBot.cssClass %><%= topBot.imageUrl ? ' has-img' : '' %>"><% if (topBot.imageUrl) { %><img class="bot-icon-img" src="<%= topBot.imageUrl %>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><% } %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg><span class="bot-icon-letter"><%= topBot.initial %></span></div>
+        <div class="deploy-bot-hero-body">
+          <span class="deploy-bot-hero-tag">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="11" height="11"><path d="M12 2c1 3-2 4-2 7a4 4 0 1 0 8 0c0-1-.3-2-.8-2.7.5 2-1.2 3-1.7 1.7C16 6 13 5 12 2z"/></svg>
+            Most deployed
+          </span>
+          <h3><%= topBot.name %></h3>
+          <p class="tagline"><%= topBot.tagline %></p>
+          <div class="deploy-bot-hero-info">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg> <%= topBot.costCoins %> JC</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg> <%= topBot.activeCount %> active deploy<%= topBot.activeCount === 1 ? '' : 's' %></span>
+          </div>
+        </div>
+        <div class="deploy-bot-menu deploy-bot-hero-menu">
+          <button type="button" class="deploy-bot-menu-btn" aria-label="Bot options" onclick="toggleBotMenu(event, '<%= topBot.slug %>')">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+          </button>
+          <div class="deploy-bot-dropdown" id="botMenu-<%= topBot.slug %>">
+            <button type="button" class="deploy-bot-dropdown-item favorite-btn" data-slug="<%= topBot.slug %>" onclick="toggleFavorite(event, '<%= topBot.slug %>')">
+              <svg class="star-fill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.2 1.3 6-5.4-3-5.4 3 1.3-6-4.6-4.2 6.1-.6z"/></svg>
+              <span class="fav-label">Add to favorites</span>
+            </button>
+            <button type="button" class="deploy-bot-dropdown-item" onclick="openReportModal(event, '<%= topBot.slug %>', '<%= topBot.name.replace(/'/g, "&#39;") %>')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M4 21V4a1 1 0 0 1 1-1h10l1 3h5l-2 5 2 5h-6l-1-3H6v8"/></svg>
+              <span>Report</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <div class="deploy-bot-grid" id="botGrid">
+      <% bots.forEach(function(bot) { %>
+        <% if (topBot && bot.slug === topBot.slug) return; %>
+        <% var disabled = bot.banned || !bot.available; %>
+        <% var disabledReason = bot.banned ? 'This bot has been banned and is not available to deploy.' : 'This bot is temporarily unavailable.'; %>
+        <% var barPct = maxActive > 0 ? Math.max(6, Math.round(bot.activeCount / maxActive * 100)) : 0; %>
+        <% var isPopular = maxActive >= 3 && bot.activeCount >= Math.max(3, Math.ceil(maxActive * 0.6)); %>
+        <div class="bot-card deploy-bot-card <%= bot.cssClass %><%= disabled ? ' bot-disabled' : '' %>"
+             data-name="<%= bot.name.toLowerCase() %>"
+             data-slug="<%= bot.slug %>"
+             data-deploys="<%= bot.activeCount %>"
+             data-created="<%= Number(bot.createdAt) || 0 %>"
+             data-cost="<%= bot.costCoins %>"
+             <% if (disabled) { %>title="<%= disabledReason %>"<% } %>>
+          <% if (!disabled) { %><a class="deploy-bot-cover" href="/deploy/<%= bot.slug %>" aria-label="Deploy <%= bot.name %>"></a><% } %>
+          <% if (disabled) { %><span class="deploy-bot-disabled-label"><%= bot.banned ? 'Banned' : 'Unavailable' %></span><% } %>
+
+          <div class="deploy-bot-top">
+            <div class="bot-icon deploy-bot-icon <%= bot.cssClass %><%= bot.imageUrl ? ' has-img' : '' %>"><% if (bot.imageUrl) { %><img class="bot-icon-img" src="<%= bot.imageUrl %>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><% } %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg><span class="bot-icon-letter"><%= bot.initial %></span></div>
+            <div class="deploy-bot-top-right">
+              <% if (isPopular) { %><span class="deploy-bot-popular"><svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M12 2c1 3-2 4-2 7a4 4 0 1 0 8 0c0-1-.3-2-.8-2.7.5 2-1.2 3-1.7 1.7C16 6 13 5 12 2z"/></svg>Popular</span><% } %>
+              <div class="deploy-bot-menu">
+                <button type="button" class="deploy-bot-menu-btn" aria-label="Bot options" onclick="toggleBotMenu(event, '<%= bot.slug %>')">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+                </button>
+                <div class="deploy-bot-dropdown" id="botMenu-<%= bot.slug %>">
+                  <button type="button" class="deploy-bot-dropdown-item favorite-btn" data-slug="<%= bot.slug %>" onclick="toggleFavorite(event, '<%= bot.slug %>')">
+                    <svg class="star-fill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.2 1.3 6-5.4-3-5.4 3 1.3-6-4.6-4.2 6.1-.6z"/></svg>
+                    <span class="fav-label">Add to favorites</span>
+                  </button>
+                  <button type="button" class="deploy-bot-dropdown-item" onclick="openReportModal(event, '<%= bot.slug %>', '<%= bot.name.replace(/'/g, "&#39;") %>')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M4 21V4a1 1 0 0 1 1-1h10l1 3h5l-2 5 2 5h-6l-1-3H6v8"/></svg>
+                    <span>Report</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <h3><%= bot.name %><% if (Date.now() - Number(bot.createdAt) < 7 * 86400000) { %> <span class="deploy-new">NEW</span><% } %></h3>
+          <p class="tagline"><%= bot.tagline %></p>
+
+          <div class="deploy-bot-footer">
+            <span class="deploy-bot-cost">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg>
+              <%= bot.costCoins %> JC
+            </span>
+            <span class="deploy-bot-active">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>
+              <%= bot.activeCount %> deploy<%= bot.activeCount === 1 ? '' : 's' %>
+            </span>
+          </div>
+          <div class="deploy-bot-bar"><div class="deploy-bot-bar-fill" style="width:<%= barPct %>%"></div></div>
+          <% if (!disabled) { %>
+            <div class="deploy-bot-actions">
+              <a class="deploy-mini deploy-mini-primary" href="/deploy/<%= bot.slug %>">Deploy</a>
+              <% if (bot.pairUrl) { %><a class="deploy-mini" href="<%= bot.pairUrl %>" target="_blank" rel="noopener">Pair</a><% } %>
+              <% if (bot.repoUrl) { %><a class="deploy-mini" href="<%= bot.repoUrl %>" target="_blank" rel="noopener">Repo</a><% } %>
+            </div>
+            <% if (user.coins >= bot.costCoins) { %>
+              <p class="deploy-afford ok">You have enough coins to deploy this.</p>
+            <% } else { %>
+              <p class="deploy-afford">Need <%= bot.costCoins - user.coins %> more coin<%= bot.costCoins - user.coins === 1 ? '' : 's' %> to deploy · <a href="/topup">Top up</a></p>
+            <% } %>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+    <p id="noResultsMsg" style="display:none;color:var(--text-faint);font-size:13.5px;text-align:center;padding:30px 0">No bots match your search.</p>
+  </div>
+</div>
+
+<!-- Report modal -->
+<div class="report-modal-overlay" id="reportModalOverlay">
+  <div class="report-modal">
+    <div class="report-modal-header">
+      <h3>Report <span id="reportBotName">this bot</span></h3>
+      <button type="button" class="report-modal-close" onclick="closeReportModal()" aria-label="Close">&times;</button>
+    </div>
+    <form id="reportForm">
+      <input type="hidden" id="reportSlug" name="slug">
+      <div class="field">
+        <label for="reportReason">Reason</label>
+        <select id="reportReason" name="reason" required>
+          <option value="">Choose a reason…</option>
+          <option value="Not working">Not working / broken</option>
+          <option value="Inappropriate content">Inappropriate content</option>
+          <option value="Scam or malicious">Scam or malicious behavior</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="reportDescription">Details (optional)</label>
+        <textarea id="reportDescription" name="description" rows="3" placeholder="Anything that would help us look into this…"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Submit report</button>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  (function () {
+    var input = document.getElementById('botSearch');
+    var countBadge = document.getElementById('botCount');
+    var noResults = document.getElementById('noResultsMsg');
+    var favFilterBtn = document.getElementById('favFilterBtn');
+    var favOnly = false;
+    var affordOnly = false;
+    var coins = <%= Number(user.coins) || 0 %>;
+    var FAV_KEY = 'jex_favorite_bots';
+
+    function getFavorites() {
+      try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function setFavorites(list) {
+      try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function isFavorite(slug) { return getFavorites().indexOf(slug) !== -1; }
+
+    function paintFavoriteButtons() {
+      document.querySelectorAll('.favorite-btn').forEach(function (btn) {
+        var fav = isFavorite(btn.dataset.slug);
+        btn.classList.toggle('is-favorite', fav);
+        btn.querySelector('.fav-label').textContent = fav ? 'Remove from favorites' : 'Add to favorites';
+      });
+    }
+
+    window.toggleFavorite = function (event, slug) {
+      event.preventDefault();
+      event.stopPropagation();
+      var favs = getFavorites();
+      var idx = favs.indexOf(slug);
+      if (idx === -1) { favs.push(slug); } else { favs.splice(idx, 1); }
+      setFavorites(favs);
+      paintFavoriteButtons();
+      applyFilters();
+      closeAllMenus();
+    };
+
+    window.toggleBotMenu = function (event, slug) {
+      event.preventDefault();
+      event.stopPropagation();
+      var menu = document.getElementById('botMenu-' + slug);
+      var isOpen = menu.classList.contains('open');
+      closeAllMenus();
+      if (!isOpen) menu.classList.add('open');
+    };
+
+    function closeAllMenus() {
+      document.querySelectorAll('.deploy-bot-dropdown.open').forEach(function (m) { m.classList.remove('open'); });
+    }
+    document.addEventListener('click', closeAllMenus);
+
+    function applyFilters() {
+      var q = input.value.trim().toLowerCase();
+      var favs = getFavorites();
+      var visible = 0;
+      document.querySelectorAll('#botGrid .deploy-bot-card').forEach(function (card) {
+        var matchesSearch = card.getAttribute('data-name').indexOf(q) !== -1;
+        var matchesFav = !favOnly || favs.indexOf(card.getAttribute('data-slug')) !== -1;
+        var matchesAfford = !affordOnly || Number(card.getAttribute('data-cost')) <= coins;
+        var show = matchesSearch && matchesFav && matchesAfford;
+        card.style.display = show ? '' : 'none';
+        if (show) visible += 1;
+      });
+      countBadge.textContent = visible;
+      noResults.style.display = visible === 0 ? 'block' : 'none';
+    }
+
+    input.addEventListener('input', applyFilters);
+    favFilterBtn.addEventListener('click', function () {
+      favOnly = !favOnly;
+      favFilterBtn.classList.toggle('active', favOnly);
+      favFilterBtn.setAttribute('aria-pressed', String(favOnly));
+      applyFilters();
+    });
+
+    document.getElementById('affordBtn').addEventListener('click', function () {
+      affordOnly = !affordOnly;
+      this.classList.toggle('active', affordOnly);
+      this.setAttribute('aria-pressed', String(affordOnly));
+      applyFilters();
+    });
+
+    var sorters = {
+      popular: function (a, b) { return num(b, 'deploys') - num(a, 'deploys') || num(b, 'created') - num(a, 'created'); },
+      newest: function (a, b) { return num(b, 'created') - num(a, 'created'); },
+      cheapest: function (a, b) { return num(a, 'cost') - num(b, 'cost') || num(b, 'deploys') - num(a, 'deploys'); },
+      name: function (a, b) { return a.getAttribute('data-name').localeCompare(b.getAttribute('data-name')); },
+    };
+    function num(el, k) { return Number(el.getAttribute('data-' + k)) || 0; }
+    document.querySelectorAll('#sortBar [data-sort]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#sortBar [data-sort]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var grid = document.getElementById('botGrid');
+        Array.prototype.slice.call(grid.querySelectorAll('.deploy-bot-card'))
+          .sort(sorters[btn.getAttribute('data-sort')])
+          .forEach(function (c) { grid.appendChild(c); });
+      });
+    });
+
+    // Report modal
+    var overlay = document.getElementById('reportModalOverlay');
+    window.openReportModal = function (event, slug, name) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeAllMenus();
+      document.getElementById('reportSlug').value = slug;
+      document.getElementById('reportBotName').textContent = name;
+      overlay.classList.add('open');
+    };
+    window.closeReportModal = function () {
+      overlay.classList.remove('open');
+      document.getElementById('reportForm').reset();
+    };
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeReportModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeReportModal(); });
+
+    function showToast(message, isError) {
+      var toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.toggle('toast-error', !!isError);
+      toast.classList.add('show');
+      setTimeout(function () { toast.classList.remove('show'); }, 3200);
+    }
+
+    document.getElementById('reportForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var form = e.target;
+      var submitBtn = form.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      fetch('/report-bot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(new FormData(form)).toString(),
+      })
+        .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+        .then(function (res) {
+          submitBtn.disabled = false;
+          if (res.ok) {
+            showToast('Report submitted — thanks for flagging it.');
+            closeReportModal();
+          } else {
+            showToast(res.data.error || 'Could not submit that report.', true);
+          }
+        })
+        .catch(function () {
+          submitBtn.disabled = false;
+          showToast('Could not submit that report — check your connection.', true);
+        });
+    });
+
+    paintFavoriteButtons();
+  })();
+</script>
+<%- include('partials/foot') %>

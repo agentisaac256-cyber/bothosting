@@ -1,0 +1,122 @@
+<div class="assistant-widget" id="assistantWidget">
+  <div class="assistant-panel" id="assistantPanel">
+    <div class="assistant-panel-header">
+      <div class="assistant-panel-title">
+        <div class="assistant-avatar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+        </div>
+        <div>
+          <h4>Assistant</h4>
+          <p><%= siteName %> AI helper</p>
+        </div>
+      </div>
+      <button type="button" class="assistant-close" id="assistantClose" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="assistant-messages" id="assistantMessages">
+      <div class="assistant-msg assistant-msg-bot">
+        <div class="assistant-msg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>
+        <div class="assistant-msg-bubble">Hey! I'm here to help with bots, deploying, your coin balance, or anything else on <%= siteName %>. Ask away.</div>
+      </div>
+    </div>
+
+    <form class="assistant-composer" id="assistantForm">
+      <input type="text" id="assistantInput" maxlength="1000" placeholder="Ask the assistant…" autocomplete="off">
+      <button type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <button type="button" class="assistant-fab" id="assistantFab" aria-label="Open assistant">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  </button>
+</div>
+
+<script>
+  (function () {
+    var widget = document.getElementById('assistantWidget');
+    var panel = document.getElementById('assistantPanel');
+    var fab = document.getElementById('assistantFab');
+    var closeBtn = document.getElementById('assistantClose');
+    var messages = document.getElementById('assistantMessages');
+    var form = document.getElementById('assistantForm');
+    var input = document.getElementById('assistantInput');
+    // Kept in-memory only — resets on page reload. Good enough for a
+    // quick-help widget; wire this to a DB table later if full history
+    // needs to persist across sessions.
+    var history = [];
+    var loading = false;
+
+    function open() {
+      widget.classList.add('open');
+      input.focus();
+    }
+    function close() { widget.classList.remove('open'); }
+    fab.addEventListener('click', open);
+    closeBtn.addEventListener('click', close);
+
+    function scrollToBottom() { messages.scrollTop = messages.scrollHeight; }
+
+    function addMessage(role, text) {
+      var row = document.createElement('div');
+      row.className = 'assistant-msg ' + (role === 'user' ? 'assistant-msg-user' : 'assistant-msg-bot');
+      var icon = role === 'user' ? '' :
+        '<div class="assistant-msg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>';
+      var bubble = document.createElement('div');
+      bubble.className = 'assistant-msg-bubble';
+      bubble.textContent = text;
+      row.innerHTML = icon;
+      row.appendChild(bubble);
+      messages.appendChild(row);
+      scrollToBottom();
+      return row;
+    }
+
+    function setLoading(on) {
+      loading = on;
+      input.disabled = on;
+      var existing = document.getElementById('assistantTyping');
+      if (on && !existing) {
+        var row = document.createElement('div');
+        row.className = 'assistant-msg assistant-msg-bot';
+        row.id = 'assistantTyping';
+        row.innerHTML =
+          '<div class="assistant-msg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>' +
+          '<div class="assistant-msg-bubble assistant-typing"><span></span><span></span><span></span></div>';
+        messages.appendChild(row);
+        scrollToBottom();
+      } else if (!on && existing) {
+        existing.remove();
+      }
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text || loading) return;
+
+      addMessage('user', text);
+      history.push({ role: 'user', content: text });
+      input.value = '';
+      setLoading(true);
+
+      fetch('/api/assistant/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, history: history.slice(-10) }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          setLoading(false);
+          var reply = data.success ? data.response : (data.error || "Sorry, I couldn't process that.");
+          addMessage('bot', reply);
+          history.push({ role: 'assistant', content: reply });
+        })
+        .catch(function () {
+          setLoading(false);
+          addMessage('bot', "I'm having trouble connecting right now. Try again in a moment.");
+        });
+    });
+  })();
+</script>

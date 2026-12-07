@@ -1,0 +1,282 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Buy coins</h1>
+      </div>
+      <div class="page-header-actions">
+      </div>
+    </div>
+    <span class="balance-chip" style="margin-bottom:20px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg>
+      Current balance: <%= user.coins %> JC
+    </span>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="pack-info">
+      <div class="pack-info-title">How bot coins work</div>
+      <ul>
+        <li>Deploying a bot costs <b><%= deployCost %> JC</b>; keeping it online costs <b><%= renewalCost %> JC every <%= renewalHours %>h</b>.</li>
+        <li><b>Free?</b> Claim <b><%= claimCoins %> JC</b> every <%= renewalHours %>h on your dashboard — that exactly keeps one bot online.</li>
+        <li><b>Buy any package</b> and you get a <b><%= packageDays %>-day package month</b>: your first <b><%= freeBots %> bots</b> renew with <b>no coin deduction</b>. Renew a package when the month ends.</li>
+      </ul>
+    </div>
+
+    <div class="step-header"><span class="num">1</span><span class="label">Choose a package</span></div>
+    <% if (!packages || !packages.length) { %>
+      <div class="alert alert-error">No coin packages are configured yet. Contact support to top up.</div>
+    <% } else { %>
+    <div class="package-grid" id="packageGrid">
+      <% packages.forEach(function (pkg) { %>
+        <div class="package-card v2 <%= pkg.popular ? 'popular' : '' %>" data-coins="<%= pkg.coins %>" data-amount="<%= pkg.amountUgx %>" data-usd="<%= pkg.usd.toFixed(2) %>" data-kes="<%= kesFor[pkg.coins] %>" data-label="<%= pkg.label %>">
+          <div class="amount">$<%= pkg.usd.toFixed(2) %></div>
+          <div class="unit"><%= pkg.label %></div>
+          <% if (pkg.note) { %><div class="pack-note"><%= pkg.note %></div><% } %>
+          <div class="pack-days">≈ <%= Math.floor(pkg.coins / renewalCost) %> bot-days</div>
+        </div>
+      <% }) %>
+    </div>
+    <p style="font-size:12.5px;color:var(--text-faint);margin-top:-10px">Tap a package, then pick a payment method below.</p>
+
+    <div class="order-summary" id="orderSummary" style="display:none">
+      <div class="row"><span>Package</span><strong id="summaryJc">—</strong></div>
+      <div class="row"><span>Price</span><strong id="summaryUsd">—</strong></div>
+      <div class="row total"><span>Amount to send</span><strong id="summaryPrice">—</strong></div>
+    </div>
+
+    <div class="step-header"><span class="num">2</span><span class="label">Choose how to pay</span></div>
+    <div class="pay-methods" id="payTabs">
+      <div class="pay-method active" data-tab="minipay">
+        <button type="button" class="pay-row" data-tab="minipay" aria-expanded="true">
+          <span class="pm-icon"><svg viewBox="0 0 40 40" width="40" height="40"><defs><linearGradient id="gMp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#gMp)"/><path d="M11 15.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3V26a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="none" stroke="#fff" stroke-width="2"/><path d="M11 17h18" stroke="#fff" stroke-width="2"/><circle cx="25" cy="23" r="1.8" fill="#fff"/></svg><img src="/images/pay/minipay.png" alt="" onerror="this.remove()"></span>
+          <span class="pm-text"><b>MiniPay</b><small>Mobile money · confirmed by our team</small></span>
+          <span class="pm-radio" aria-hidden="true"></span>
+        </button>
+    <!-- MiniPay — manual, admin-reviewed. Creates a tracked payment and
+         hands off to /topup/status/:id for the send-money + proof steps. -->
+    <div class="pay-panel" id="tab-minipay">
+      <div class="payment-card v2">
+        <p style="margin:0 0 16px;font-size:13.5px;color:var(--text-dim)">Send mobile money directly to our MiniPay number — coins are credited once we confirm your payment.</p>
+        <form method="POST" action="/topup/minipay" id="minipayForm">
+          <input type="hidden" name="packageId" id="minipayPackageId">
+          <button type="submit" class="btn btn-primary btn-block" id="minipayBtn" disabled>Select a package to continue</button>
+        </form>
+      </div>
+    </div>
+
+      </div>
+      <div class="pay-method" data-tab="paystack">
+        <button type="button" class="pay-row" data-tab="paystack" aria-expanded="false">
+          <span class="pm-icon"><svg viewBox="0 0 40 40" width="40" height="40"><rect width="40" height="40" rx="10" fill="#011b33"/><rect x="9" y="10" width="22" height="4.2" rx="2.1" fill="#00c3f7"/><rect x="9" y="17.9" width="22" height="4.2" rx="2.1" fill="#00c3f7" opacity=".85"/><rect x="9" y="25.8" width="13" height="4.2" rx="2.1" fill="#00c3f7" opacity=".7"/></svg><img src="/images/pay/paystack.png" alt="" onerror="this.remove()"></span>
+          <span class="pm-text"><b>M-Pesa / Card</b> <span class="badge badge-succeeded" style="margin-left:6px;vertical-align:1px">Kenya</span><small>M-Pesa &amp; cards · secured by Paystack · coins added instantly</small></span>
+          <span class="pm-radio" aria-hidden="true"></span>
+        </button>
+    <!-- Paystack: M-Pesa + card for Kenya. Sends the buyer to Paystack, then
+         verifies the payment with Paystack before crediting. -->
+    <div class="pay-panel" id="tab-paystack">
+      <div class="payment-card v2">
+        <% if (paystackReady) { %>
+          <p style="margin:0 0 12px;font-size:13.5px;color:var(--text-dim)">Pay in Kenya shillings with <b>M-Pesa</b> or your card on Paystack's secure page. Coins are added automatically as soon as it's confirmed.</p>
+          <div class="order-summary" id="kesLine" style="display:none;margin-bottom:12px"><div class="row total"><span>You'll pay</span><strong id="kesAmount">—</strong></div></div>
+          <form method="POST" action="/topup/paystack" id="paystackForm">
+            <input type="hidden" name="packageId" id="paystackPackageId">
+            <button type="submit" class="btn btn-primary btn-block" id="paystackBtn" disabled>Select a package to continue</button>
+          </form>
+        <% } else { %>
+          <p style="margin:0;font-size:13px;color:var(--text-faint)">M-Pesa / card payments aren't switched on yet. Use MiniPay for now.</p>
+        <% } %>
+      </div>
+    </div>
+
+      </div>
+      <div class="pay-method" data-tab="marzpay">
+        <button type="button" class="pay-row" data-tab="marzpay" aria-expanded="false">
+          <span class="pm-icon"><svg viewBox="0 0 40 40" width="40" height="40"><defs><linearGradient id="gMz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#gMz)"/><path d="M11 29V12l9 10 9-10v17" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="/images/pay/marzpay.png" alt="" onerror="this.remove()"></span>
+          <span class="pm-text"><b>MarzPay</b><% if (marzUnderMaintenance) { %> <span class="badge badge-pending" style="margin-left:6px;vertical-align:1px">Paused</span><% } %><small>Mobile money · <%= marz.countries.length %> countries</small></span>
+          <span class="pm-radio" aria-hidden="true"></span>
+        </button>
+    <!-- MarzPay -->
+    <div class="pay-panel" id="tab-marzpay">
+      <% if (marzConfigured && !marzUnderMaintenance) { %>
+        <form method="POST" action="/topup/pay" id="payForm">
+          <input type="hidden" name="packageId" id="marzPackageId">
+          <div class="payment-card v2" style="max-width:420px">
+            <div class="field">
+              <label for="marzCountry">1 · Choose your country</label>
+              <select id="marzCountry" name="country" required>
+                <% marz.countries.forEach(function (c) { %>
+                  <option value="<%= c.code %>" <%= c.code === marz.defaultCountry ? 'selected' : '' %>><%= c.flag %>  <%= c.name %> (+<%= c.dial %>) · <%= c.currency %></option>
+                <% }) %>
+              </select>
+              <p id="marzNetworks" style="font-size:12px;color:var(--text-faint);margin-top:6px"></p>
+            </div>
+            <div class="field">
+              <label for="phone">2 · Mobile money number</label>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="marzDial" class="mono" style="padding:9px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-elevated,transparent);white-space:nowrap"></span>
+                <input type="tel" id="phone" name="phone" required inputmode="tel" autocomplete="tel" style="flex:1;min-width:0">
+              </div>
+              <p id="phoneHint" style="font-size:12px;color:var(--text-faint);margin-top:6px"></p>
+            </div>
+            <div id="marzTotal" style="display:none;margin:4px 0 12px;padding:10px 12px;border:1px dashed var(--border);border-radius:var(--radius-sm);font-size:13.5px"></div>
+            <button type="submit" class="btn btn-primary btn-block" id="payBtn" disabled>Select a package to continue</button>
+          </div>
+        </form>
+      <% } else { %>
+        <div class="payment-card v2" style="text-align:center;padding:36px 20px">
+          <div class="status-icon-circle pending" style="margin:0 auto 16px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="26" height="26"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <p style="margin:0 0 4px;font-weight:600;color:var(--text)">MarzPay is under maintenance</p>
+          <p style="margin:0;font-size:13px;color:var(--text-faint)">Mobile money top-ups will be back soon — use MiniPay to buy coins for now.</p>
+        </div>
+      <% } %>
+    </div>
+      </div>
+    </div>
+    <% } %>
+
+    <div class="step-header" id="hosting" style="margin-top:34px"><span class="num">+</span><span class="label">Hosting coins — for Web Hosting</span></div>
+    <p style="font-size:13px;color:var(--text-faint);margin-top:-6px">A separate wallet from bot coins. You have <b style="color:var(--text)"><%= user.hosting_coins %> HC</b>. Websites get their first month free; Pro keeps them online.</p>
+    <div class="package-grid">
+      <% hostingPlans.forEach(function (h) { %>
+        <form method="POST" action="/web-hosting/minipay" class="package-card v2 hc-card" style="cursor:default">
+          <input type="hidden" name="plan" value="<%= h.id %>">
+          <div class="amount">$<%= h.usd %></div>
+          <div class="unit"><%= h.coins %> HC · <%= h.label %></div>
+          <button type="submit" class="btn btn-secondary" style="margin-top:10px;width:100%">Buy with MiniPay</button>
+          <% if (paystackReady) { %><button type="submit" formaction="/topup/paystack" class="btn btn-primary" style="margin-top:8px;width:100%">M-Pesa / card · KSh <%= h.kes.toLocaleString() %></button><% } %>
+        </form>
+      <% }) %>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var cards = document.querySelectorAll('.package-card:not(.hc-card)');
+    var summary = document.getElementById('orderSummary');
+    var summaryJc = document.getElementById('summaryJc');
+    var summaryUsd = document.getElementById('summaryUsd');
+    var summaryPrice = document.getElementById('summaryPrice');
+    var minipayIdInput = document.getElementById('minipayPackageId');
+    var minipayBtn = document.getElementById('minipayBtn');
+    var marzIdInput = document.getElementById('marzPackageId');
+    var psIdInput = document.getElementById('paystackPackageId');
+    var psBtn = document.getElementById('paystackBtn');
+    var selectedCoins = null;
+
+    function updateSummary(card) {
+      if (!summary) return;
+      summaryJc.textContent = card.getAttribute('data-label');
+      summaryUsd.textContent = '$' + card.getAttribute('data-usd');
+      summaryPrice.textContent = Number(card.getAttribute('data-amount')).toLocaleString() + ' UGX';
+      summary.style.display = 'block';
+    }
+
+    cards.forEach(function (card) {
+      card.addEventListener('click', function () {
+        cards.forEach(function (c) { c.classList.remove('selected'); });
+        card.classList.add('selected');
+        selectedCoins = card.getAttribute('data-coins');
+        updateSummary(card);
+
+        if (minipayIdInput) minipayIdInput.value = selectedCoins;
+        if (minipayBtn) { minipayBtn.disabled = false; minipayBtn.textContent = 'Continue with MiniPay'; }
+        if (marzIdInput) marzIdInput.value = selectedCoins;
+        if (psIdInput) psIdInput.value = selectedCoins;
+        if (psBtn) { psBtn.disabled = false; psBtn.textContent = 'Pay KSh ' + Number(card.getAttribute('data-kes')).toLocaleString() + ' with M-Pesa / card'; }
+        var kesLine = document.getElementById('kesLine');
+        if (kesLine) { kesLine.style.display = ''; document.getElementById('kesAmount').textContent = 'KSh ' + Number(card.getAttribute('data-kes')).toLocaleString(); }
+        if (window.__refreshMarz) window.__refreshMarz();
+      });
+    });
+
+    // Payment methods: one row open at a time, each with its own form underneath
+    document.querySelectorAll('#payTabs .pay-row').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#payTabs .pay-method').forEach(function (m) {
+          var on = m.getAttribute('data-tab') === btn.dataset.tab;
+          m.classList.toggle('active', on);
+          m.querySelector('.pay-row').setAttribute('aria-expanded', on ? 'true' : 'false');
+        });
+      });
+    });
+
+    // Live MarzPay form — only present in the DOM when not under maintenance
+    var form = document.getElementById('payForm');
+    var payBtn, phoneInput, phoneHint, countrySel;
+    var MARZ = <%- JSON.stringify(marz) %>;
+    var byCode = {};
+    MARZ.countries.forEach(function (c) { byCode[c.code] = c; });
+
+    function cur() { return byCode[countrySel.value]; }
+
+    function phoneLooksOk() {
+      var digits = (phoneInput.value || '').replace(/[^0-9]/g, '');
+      return digits.length >= 8 && digits.length <= 13;
+    }
+
+    function refreshMarz() {
+      if (!form) return;
+      var c = cur();
+      document.getElementById('marzDial').textContent = '+' + c.dial;
+      document.getElementById('marzNetworks').textContent = c.networks + ' · you pay in ' + c.currency;
+      phoneInput.placeholder = c.example;
+      var total = document.getElementById('marzTotal');
+      var amount = selectedCoins ? MARZ.prices[c.code][selectedCoins] : null;
+      if (amount) {
+        total.style.display = '';
+        total.innerHTML = 'You will pay <b>' + Number(amount).toLocaleString('en-US') + ' ' + c.currency + '</b> for <b>' + selectedCoins + ' JC</b>';
+      } else {
+        total.style.display = 'none';
+      }
+      var ok = phoneLooksOk();
+      payBtn.disabled = !(selectedCoins && ok);
+      payBtn.textContent = !selectedCoins ? 'Select a package to continue'
+        : !ok ? 'Enter your mobile money number'
+        : 'Pay ' + Number(amount).toLocaleString('en-US') + ' ' + c.currency;
+    }
+
+    if (form) {
+      payBtn = document.getElementById('payBtn');
+      phoneInput = document.getElementById('phone');
+      phoneHint = document.getElementById('phoneHint');
+      countrySel = document.getElementById('marzCountry');
+      try { var saved = localStorage.getItem('marzCountry'); if (saved && byCode[saved]) countrySel.value = saved; } catch (e) {}
+
+      countrySel.addEventListener('change', function () {
+        try { localStorage.setItem('marzCountry', countrySel.value); } catch (e) {}
+        phoneHint.textContent = 'You will receive a prompt on this phone. Approve it to complete payment. Coins are added automatically.';
+        refreshMarz();
+      });
+      phoneInput.addEventListener('input', refreshMarz);
+      phoneHint.textContent = 'You will receive a prompt on this phone. Approve it to complete payment. Coins are added automatically.';
+      window.__refreshMarz = refreshMarz;
+      refreshMarz();
+
+      form.addEventListener('submit', function () {
+        payBtn.disabled = true;
+        payBtn.textContent = 'Sending request…';
+      });
+    }
+
+    var psForm = document.getElementById('paystackForm');
+    if (psForm) {
+      psForm.addEventListener('submit', function () { psBtn.disabled = true; psBtn.textContent = 'Opening Paystack…'; });
+    }
+
+    var mpForm = document.getElementById('minipayForm');
+    if (mpForm) {
+      mpForm.addEventListener('submit', function () {
+        minipayBtn.disabled = true;
+        minipayBtn.textContent = 'Setting up your payment…';
+      });
+    }
+  })();
+</script>
+<%- include('partials/foot') %>

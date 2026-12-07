@@ -1,0 +1,74 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Site logs</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/web-hosting" class="btn btn-ghost">← Web Hosting</a>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:16px"><span class="mono"><%= site.app_name %></span> — what your site prints, plus the host's own messages. Errors from your code show up in red.</p>
+
+    <div class="logs-toolbar">
+      <button type="button" class="btn btn-ghost" id="logsRefresh">Refresh</button>
+      <label class="logs-live"><input type="checkbox" id="logsLive" checked> Live (every 5s)</label>
+      <label class="logs-live"><input type="checkbox" id="logsErrOnly"> Errors only</label>
+      <button type="button" class="btn btn-ghost" id="logsCopy">Copy</button>
+      <span class="logs-status" id="logsStatus">Loading…</span>
+    </div>
+    <pre class="logs-box" id="logsBox">Loading logs…</pre>
+    <p class="hint" style="margin-top:10px">Seeing <b>H10</b> or <b>H14</b>? Your app crashed or isn't listening on the port the host gives it — make sure it starts from <code>process.env.PORT</code> (or your <code>Procfile</code>) and check the red lines above.</p>
+  </div>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('logsBox');
+    var statusEl = document.getElementById('logsStatus');
+    var live = document.getElementById('logsLive');
+    var errOnly = document.getElementById('logsErrOnly');
+    var url = '/web-hosting/site/<%= site.id %>/logs.json?lines=300';
+    var timer = null, busy = false, lastText = '';
+    // Node/JS errors, stack frames, exit codes, and Heroku's error codes (H10, R14, ...).
+    var ERR = /(error|exception|uncaught|unhandled|fatal|ERR!|crash|exited with|status=5\d\d|\b[HR]\d{2}\b|at .+\(.+:\d+:\d+\))/i;
+
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function render() {
+      var lines = (lastText || 'No output yet.').split('\n');
+      if (errOnly.checked) lines = lines.filter(function (l) { return ERR.test(l); });
+      if (!lines.length) lines = ['No errors in the recent logs.'];
+      var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      box.innerHTML = lines.map(function (l) {
+        return ERR.test(l) ? '<span class="log-err">' + esc(l) + '</span>' : esc(l);
+      }).join('\n');
+      if (nearBottom) box.scrollTop = box.scrollHeight;
+    }
+    function load() {
+      if (busy) return;
+      busy = true;
+      fetch(url, { credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          busy = false;
+          if (!res.ok) { statusEl.textContent = res.d.error || 'Could not load logs.'; return; }
+          lastText = res.d.logs; render();
+          statusEl.textContent = 'Updated ' + new Date(res.d.fetchedAt).toLocaleTimeString();
+        })
+        .catch(function () { busy = false; statusEl.textContent = 'Connection problem — retrying…'; });
+    }
+    function schedule() {
+      clearInterval(timer);
+      if (live.checked) timer = setInterval(function () { if (!document.hidden) load(); }, 5000);
+    }
+    live.addEventListener('change', schedule);
+    errOnly.addEventListener('change', render);
+    document.getElementById('logsRefresh').addEventListener('click', load);
+    document.getElementById('logsCopy').addEventListener('click', function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(box.textContent).then(function () { statusEl.textContent = 'Copied.'; });
+    });
+    load(); schedule();
+  })();
+</script>
+<%- include('partials/foot') %>

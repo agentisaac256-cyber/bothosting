@@ -1,0 +1,593 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Community</h1>
+      </div>
+      <div class="community-online" title="Active in the last 5 minutes">
+        <span class="community-online-dot"></span>
+        <span id="communityOnline"><%= onlineCount %></span> online
+      </div>
+    </div>
+    <p class="community-sub">One room for everyone on <%= siteName %>. Be decent — all messages are public.</p>
+
+    <div class="community-panel">
+      <div class="community-messages" id="communityMessages">
+        <p class="community-empty" id="communityEmpty" style="display:none">No messages yet — say something.</p>
+      </div>
+      <button type="button" class="community-newpill" id="communityNewPill" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+        New messages
+      </button>
+
+      <div class="community-reply-bar" id="communityReplyBar" hidden>
+        <div class="community-reply-bar-text">
+          <strong id="communityReplyName"></strong>
+          <span id="communityReplyPreview"></span>
+        </div>
+        <button type="button" id="communityReplyCancel" aria-label="Cancel reply">&times;</button>
+      </div>
+
+      <div class="community-attach-chip" id="communityAttach" hidden>
+        <span id="communityAttachName"></span>
+        <button type="button" id="communityAttachRemove" aria-label="Remove attachment">&times;</button>
+      </div>
+      <div class="community-mention-list" id="communityMentions" hidden></div>
+
+      <form id="communityForm" class="community-composer">
+        <button type="button" class="community-attach-btn" id="communityAttachBtn" aria-label="Attach a photo, video or voice note" title="Photo, video or voice note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+        </button>
+        <input type="file" id="communityFile" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,audio/*" hidden>
+        <input type="text" id="communityInput" maxlength="500" placeholder="Message the community…  (@ to tag someone)" autocomplete="off" enterkeyhint="send">
+        <span class="community-counter" id="communityCounter">0/500</span>
+        <button type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+        </button>
+      </form>
+      <div class="community-error" id="communityError" hidden></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var list = document.getElementById('communityMessages');
+    var emptyEl = document.getElementById('communityEmpty');
+    var form = document.getElementById('communityForm');
+    var input = document.getElementById('communityInput');
+    var counter = document.getElementById('communityCounter');
+    var errorEl = document.getElementById('communityError');
+    var onlineEl = document.getElementById('communityOnline');
+    var replyBar = document.getElementById('communityReplyBar');
+    var replyName = document.getElementById('communityReplyName');
+    var replyPreview = document.getElementById('communityReplyPreview');
+    var newPill = document.getElementById('communityNewPill');
+    var attachBtn = document.getElementById('communityAttachBtn');
+    var fileInput = document.getElementById('communityFile');
+    var attachChip = document.getElementById('communityAttach');
+    var attachName = document.getElementById('communityAttachName');
+    var mentionBox = document.getElementById('communityMentions');
+    var pendingFile = null;
+    var myName = <%- JSON.stringify(String(user.username || '').toLowerCase()) %>;
+
+    var isAdmin = <%= user.is_admin ? 'true' : 'false' %>;
+    var currentUserId = <%= user.id %>;
+    var initial = <%- JSON.stringify(messages).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
+
+    var GROUP_GAP_MS = 5 * 60 * 1000;   // same sender within 5 min = one group
+
+    var messages = [];       // oldest-first, current server window
+    var signature = '';
+    var replyingTo = null;   // { id, name, text }
+    var editingId = null;
+    var activeId = null;     // message whose actions are showing (tap on touch)
+    var sending = false;
+    var polling = false;
+
+    // ── helpers ──────────────────────────────────────────
+    function displayName(m) {
+      return m.username || (m.email || '').split('@')[0] || 'user';
+    }
+    function clip(s, n) {
+      s = String(s || '').replace(/\s+/g, ' ');
+      return s.length > n ? s.slice(0, n) + '…' : s;
+    }
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+    function clock(ts) {
+      return new Date(Number(ts)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    function fullStamp(ts) {
+      return new Date(Number(ts)).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    }
+    function dayKey(ts) {
+      var d = new Date(Number(ts));
+      return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    }
+    function dayLabel(ts) {
+      var d = new Date(Number(ts));
+      var now = new Date();
+      var yest = new Date(); yest.setDate(now.getDate() - 1);
+      if (dayKey(ts) === dayKey(now.getTime())) return 'Today';
+      if (dayKey(ts) === dayKey(yest.getTime())) return 'Yesterday';
+      var opts = { weekday: 'short', month: 'short', day: 'numeric' };
+      if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
+      return d.toLocaleDateString([], opts);
+    }
+    function nearBottom() {
+      return list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+    }
+    function scrollToBottom() {
+      list.scrollTop = list.scrollHeight;
+      newPill.hidden = true;
+    }
+    function showError(msg) {
+      if (!msg) { errorEl.hidden = true; return; }
+      errorEl.textContent = msg;
+      errorEl.hidden = false;
+    }
+    function api(url, bodyObj) {
+      var parts = [];
+      Object.keys(bodyObj).forEach(function (k) {
+        if (bodyObj[k] != null) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(bodyObj[k]));
+      });
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: parts.join('&'),
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok && !data.error) data.error = 'Something went wrong — please try again.';
+          return data;
+        });
+      });
+    }
+
+    // ── rendering ────────────────────────────────────────
+    var CHECK_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-label="Verified"><path d="M12 2l2.4 1.9 3-.2 1 2.8 2.5 1.7-.9 2.9.9 2.9-2.5 1.7-1 2.8-3-.2L12 22l-2.4-1.9-3 .2-1-2.8-2.5-1.7.9-2.9-.9-2.9 2.5-1.7 1-2.8 3 .2L12 2zm-1.2 13.2l5-5-1.2-1.2-3.8 3.8-1.7-1.7-1.2 1.2 2.9 2.9z"/></svg>';
+
+    function buildAvatar(m) {
+      if (m.avatar_updated_at) {
+        var img = el('img', 'community-avatar');
+        img.src = '/avatar/' + m.user_id + '?v=' + encodeURIComponent(m.avatar_updated_at);
+        img.alt = '';
+        img.loading = 'lazy';
+        return img;
+      }
+      return el('div', 'community-avatar community-avatar-letter', displayName(m).charAt(0).toUpperCase());
+    }
+
+    function actionBtn(label, fn, kind) {
+      var b = el('button', 'community-msg-action' + (kind ? ' community-msg-action-' + kind : ''), label);
+      b.type = 'button';
+      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+      return b;
+    }
+
+    // `first` = starts a new group (shows avatar + name); otherwise it is a
+    // continuation of the previous message from the same person.
+    var MEDIA_LABEL = { image: '\uD83D\uDCF7 Photo', video: '\uD83C\uDFAC Video', audio: '\uD83C\uDFA4 Voice note' };
+
+    // Text with @tags highlighted (only ever text nodes + spans: nothing is parsed as HTML)
+    function renderText(node, text) {
+      var re = /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{3,20})(?![A-Za-z0-9_])/g, last = 0, mt;
+      while ((mt = re.exec(text))) {
+        var start = mt.index + mt[1].length;
+        if (start > last) node.appendChild(document.createTextNode(text.slice(last, start)));
+        node.appendChild(el('span', 'community-mention' + (mt[2].toLowerCase() === myName ? ' is-me' : ''), '@' + mt[2]));
+        last = start + 1 + mt[2].length;
+      }
+      if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
+    }
+
+    function buildMedia(m) {
+      var url = '/community/media/' + encodeURIComponent(m.media_name);
+      if (m.media_type === 'image') {
+        var a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener';
+        var img = el('img', 'community-media community-media-img');
+        img.loading = 'lazy'; img.alt = 'Shared photo'; img.src = url;
+        a.appendChild(img);
+        a.addEventListener('click', function (e) { e.stopPropagation(); });
+        return a;
+      }
+      if (m.media_type === 'video') {
+        var v = el('video', 'community-media community-media-video');
+        v.controls = true; v.preload = 'metadata'; v.setAttribute('playsinline', ''); v.src = url;
+        v.addEventListener('click', function (e) { e.stopPropagation(); });
+        return v;
+      }
+      var au = el('audio', 'community-media community-media-audio');
+      au.controls = true; au.preload = 'none'; au.src = url;
+      au.addEventListener('click', function (e) { e.stopPropagation(); });
+      return au;
+    }
+
+    function insertMention(username) {
+      if (!username) return;
+      var v = input.value;
+      var m = /(^|\s)@([A-Za-z0-9_]*)$/.exec(v.slice(0, input.selectionStart == null ? v.length : input.selectionStart));
+      var caret = input.selectionStart == null ? v.length : input.selectionStart;
+      if (m) {
+        var from = caret - m[2].length - 1;
+        input.value = v.slice(0, from) + '@' + username + ' ' + v.slice(caret);
+        caret = from + username.length + 2;
+      } else {
+        input.value = (v && !/\s$/.test(v) ? v + ' ' : v) + '@' + username + ' ';
+        caret = input.value.length;
+      }
+      input.focus();
+      input.setSelectionRange(caret, caret);
+      counter.textContent = input.value.length + '/500';
+      hideMentions();
+    }
+
+    function buildMessage(m, first) {
+      var own = m.user_id === currentUserId;
+      var wrap = el('div', 'community-msg' + (own ? ' community-msg-own' : '') + (first ? ' community-msg-first' : ' community-msg-cont'));
+      wrap.id = 'community-msg-' + m.id;
+      if (activeId === m.id) wrap.classList.add('is-active');
+
+      if (first) wrap.appendChild(buildAvatar(m));
+      else wrap.appendChild(el('div', 'community-avatar-spacer'));
+
+      var col = el('div', 'community-msg-col');
+
+      if (first) {
+        var meta = el('div', 'community-msg-meta');
+        var name = el('span', 'community-msg-name', own ? 'You' : displayName(m));
+        if (!own && m.username) {
+          name.classList.add('is-taggable');
+          name.title = 'Tap to tag @' + m.username;
+          name.addEventListener('click', function (e) { e.stopPropagation(); insertMention(m.username); });
+        }
+        meta.appendChild(name);
+        if (m.verified) {
+          var badge = el('span', 'community-msg-verified');
+          badge.title = 'Verified';
+          badge.innerHTML = CHECK_SVG;
+          meta.appendChild(badge);
+        }
+        if (m.is_admin) meta.appendChild(el('span', 'community-msg-admin-tag', 'Admin'));
+        var time = el('span', 'community-msg-time', clock(m.created_at));
+        time.title = fullStamp(m.created_at);
+        meta.appendChild(time);
+        col.appendChild(meta);
+      }
+
+      var bubble = el('div', 'community-bubble');
+      bubble.title = fullStamp(m.created_at);
+
+      if (m.reply_to_id && m.reply_body != null) {
+        var quote = el('button', 'community-msg-quote');
+        quote.type = 'button';
+        quote.appendChild(el('strong', null, m.reply_username || 'user'));
+        quote.appendChild(el('span', null, m.reply_body ? clip(m.reply_body, 100) : (MEDIA_LABEL[m.reply_media_type] || '')));
+        quote.addEventListener('click', function (e) { e.stopPropagation(); jumpTo(m.reply_to_id); });
+        bubble.appendChild(quote);
+      } else if (m.reply_to_id) {
+        bubble.appendChild(el('div', 'community-msg-quote community-msg-quote-gone', 'Original message deleted'));
+      }
+
+      if (m.media_name) bubble.appendChild(buildMedia(m));
+      if (m.body || m.edited_at) {
+        var text = el('div', 'community-msg-text');
+        renderText(text, m.body || '');
+        if (m.edited_at) text.appendChild(el('span', 'community-msg-edited', ' (edited)'));
+        bubble.appendChild(text);
+      }
+
+      bubble.addEventListener('click', function () { toggleActive(m.id); });
+      col.appendChild(bubble);
+
+      var actions = el('div', 'community-msg-actions');
+      if (!first) actions.appendChild(el('span', 'community-msg-actions-time', clock(m.created_at)));
+      actions.appendChild(actionBtn('Reply', function () { startReply(m); }));
+      if (own) actions.appendChild(actionBtn('Edit', function () { startEdit(m.id); }));
+      if (own || isAdmin) actions.appendChild(actionBtn('Delete', function () { deleteMessage(m.id); }, 'danger'));
+      col.appendChild(actions);
+
+      wrap.appendChild(col);
+      return wrap;
+    }
+
+    function render() {
+      var stick = nearBottom();
+      var prevTop = list.scrollTop;
+
+      Array.prototype.slice.call(list.children).forEach(function (c) {
+        if (c !== emptyEl) c.remove();
+      });
+
+      var prev = null;
+      messages.forEach(function (m) {
+        var newDay = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
+        if (newDay) {
+          var sep = el('div', 'community-day');
+          sep.appendChild(el('span', null, dayLabel(m.created_at)));
+          list.appendChild(sep);
+        }
+        var first = newDay || prev.user_id !== m.user_id ||
+          Number(m.created_at) - Number(prev.created_at) > GROUP_GAP_MS;
+        list.appendChild(buildMessage(m, first));
+        prev = m;
+      });
+
+      emptyEl.style.display = messages.length ? 'none' : '';
+      if (stick) scrollToBottom(); else list.scrollTop = prevTop;
+    }
+
+    function sigOf(arr) {
+      return arr.map(function (m) {
+        return [m.id, m.edited_at, m.reply_body, m.media_name, m.reply_media_type, m.avatar_updated_at, m.verified, m.is_admin, m.username].join(':');
+      }).join('|');
+    }
+
+    function setMessages(next) {
+      var nextSig = sigOf(next);
+      if (nextSig === signature) return false;
+      var knownIds = {};
+      messages.forEach(function (m) { knownIds[m.id] = true; });
+      var added = next.filter(function (m) { return !knownIds[m.id]; });
+      var wasNearBottom = nearBottom();
+      var hadAny = messages.length > 0;
+
+      messages = next;
+      signature = nextSig;
+      render();
+
+      var fromOthers = added.some(function (m) { return m.user_id !== currentUserId; });
+      if (hadAny && added.length && fromOthers && !wasNearBottom) newPill.hidden = false;
+      return true;
+    }
+
+    function jumpTo(id) {
+      var node = document.getElementById('community-msg-' + id);
+      if (!node) return;
+      node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      node.classList.add('is-flash');
+      setTimeout(function () { node.classList.remove('is-flash'); }, 1400);
+    }
+
+    function toggleActive(id) {
+      if (editingId) return;
+      var prevNode = activeId && document.getElementById('community-msg-' + activeId);
+      if (prevNode) prevNode.classList.remove('is-active');
+      activeId = activeId === id ? null : id;
+      var node = activeId && document.getElementById('community-msg-' + activeId);
+      if (node) node.classList.add('is-active');
+    }
+
+    // ── reply ────────────────────────────────────────────
+    function startReply(m) {
+      replyingTo = { id: m.id, name: displayName(m), text: m.body ? clip(m.body, 80) : (MEDIA_LABEL[m.media_type] || '') };
+      replyName.textContent = 'Replying to ' + replyingTo.name;
+      replyPreview.textContent = replyingTo.text;
+      replyBar.hidden = false;
+      input.placeholder = 'Reply to ' + replyingTo.name + '…';
+      if (m.username && m.user_id !== currentUserId && !input.value) { input.value = '@' + m.username + ' '; counter.textContent = input.value.length + '/500'; }
+      toggleActive(m.id);
+      input.focus();
+    }
+    function cancelReply() {
+      replyingTo = null;
+      replyBar.hidden = true;
+      input.placeholder = 'Message the community…';
+    }
+    document.getElementById('communityReplyCancel').addEventListener('click', cancelReply);
+
+    // ── edit ─────────────────────────────────────────────
+    function startEdit(id) {
+      var m = messages.filter(function (x) { return x.id === id; })[0];
+      var node = document.getElementById('community-msg-' + id);
+      if (!m || !node) return;
+      editingId = id;
+
+      var bubble = node.querySelector('.community-bubble');
+      var actions = node.querySelector('.community-msg-actions');
+      var editor = el('div', 'community-edit');
+      var field = el('input', 'community-edit-input');
+      field.type = 'text';
+      field.maxLength = 500;
+      field.value = m.body;
+      var row = el('div', 'community-msg-actions community-msg-actions-open');
+      row.appendChild(actionBtn('Save', function () { saveEdit(id, field.value); }));
+      row.appendChild(actionBtn('Cancel', cancelEdit));
+      editor.appendChild(field);
+      editor.appendChild(row);
+
+      bubble.replaceWith(editor);
+      actions.remove();
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
+      field.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); saveEdit(id, field.value); }
+        if (e.key === 'Escape') cancelEdit();
+      });
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      signature = '';   // force a clean re-render on the next pass
+      render();
+    }
+
+    function saveEdit(id, value) {
+      value = value.trim();
+      if (!value) return;
+      showError('');
+      api('/community/messages/' + id + '/edit', { body: value }).then(function (data) {
+        if (data.message) {
+          editingId = null;
+          messages = messages.map(function (m) { return m.id === id ? data.message : m; });
+          signature = sigOf(messages);
+          render();
+        } else {
+          showError(data.error || 'Could not edit that message.');
+        }
+      }).catch(function () { showError('Could not edit that — check your connection.'); });
+    }
+
+    // ── delete ───────────────────────────────────────────
+    function deleteMessage(id) {
+      if (!confirm('Delete this message?')) return;
+      showError('');
+      api('/community/messages/' + id + '/delete', {}).then(function (data) {
+        if (data.ok) {
+          messages = messages.filter(function (m) { return m.id !== id; });
+          signature = sigOf(messages);
+          if (replyingTo && replyingTo.id === id) cancelReply();
+          if (activeId === id) activeId = null;
+          render();
+        } else {
+          showError(data.error || 'Could not delete that message.');
+        }
+      }).catch(function () { showError('Could not delete that — check your connection.'); });
+    }
+
+    // ── send ─────────────────────────────────────────────
+    input.addEventListener('input', function () {
+      counter.textContent = input.value.length + '/500';
+      if (errorEl.hidden === false) showError('');
+    });
+
+    // ── attachments ──────────────────────────────────────
+    var LIMITS = { image: 8, video: 25, audio: 10 };
+    function clearAttachment() {
+      pendingFile = null;
+      fileInput.value = '';
+      attachChip.hidden = true;
+    }
+    attachBtn.addEventListener('click', function () { fileInput.click(); });
+    document.getElementById('communityAttachRemove').addEventListener('click', clearAttachment);
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      var kind = f.type.split('/')[0];
+      if (!LIMITS[kind]) { clearAttachment(); showError('Send a photo, a video or an audio file.'); return; }
+      if (f.size > LIMITS[kind] * 1024 * 1024) { clearAttachment(); showError('That ' + kind + ' is too big (max ' + LIMITS[kind] + 'MB).'); return; }
+      showError('');
+      pendingFile = f;
+      attachName.textContent = (MEDIA_LABEL[kind] || '') + ' · ' + f.name + ' · ' + (f.size / 1048576).toFixed(1) + 'MB';
+      attachChip.hidden = false;
+      input.focus();
+    });
+
+    function postMessage(text, replyId, file) {
+      var fd = new FormData();
+      fd.append('body', text);
+      if (replyId) fd.append('reply_to', replyId);
+      if (file) fd.append('media', file);
+      return fetch('/community/messages', { method: 'POST', body: fd }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok && !data.error) data.error = 'Something went wrong — please try again.';
+          return data;
+        });
+      });
+    }
+
+    // ── @ suggestions ────────────────────────────────────
+    var mentionTimer = null, mentionSeq = 0;
+    function hideMentions() { mentionBox.hidden = true; mentionBox.innerHTML = ''; }
+    function checkMention() {
+      var caret = input.selectionStart == null ? input.value.length : input.selectionStart;
+      var m = /(^|\s)@([A-Za-z0-9_]{0,20})$/.exec(input.value.slice(0, caret));
+      clearTimeout(mentionTimer);
+      if (!m) { hideMentions(); return; }
+      var q = m[2], seq = ++mentionSeq;
+      mentionTimer = setTimeout(function () {
+        fetch('/community/users?q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (data) {
+          if (seq !== mentionSeq) return;
+          var names = (data.users || []).filter(function (n) { return n !== myName; });
+          mentionBox.innerHTML = '';
+          if (!names.length) { mentionBox.hidden = true; return; }
+          names.forEach(function (n) {
+            var b = el('button', 'community-mention-item', '@' + n);
+            b.type = 'button';
+            b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            b.addEventListener('click', function () { insertMention(n); });
+            mentionBox.appendChild(b);
+          });
+          mentionBox.hidden = false;
+        }).catch(hideMentions);
+      }, 120);
+    }
+    input.addEventListener('input', checkMention);
+    input.addEventListener('click', checkMention);
+    input.addEventListener('blur', function () { setTimeout(hideMentions, 150); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if ((!text && !pendingFile) || sending) return;
+      sending = true;
+      input.readOnly = true;
+      attachBtn.disabled = true;
+      if (pendingFile) attachName.textContent = 'Uploading… ' + attachName.textContent;
+      showError('');
+      hideMentions();
+
+      postMessage(text, replyingTo ? replyingTo.id : null, pendingFile)
+        .then(function (data) {
+          if (data.message) {
+            var exists = messages.some(function (m) { return m.id === data.message.id; });
+            if (!exists) {
+              messages = messages.concat([data.message]);
+              signature = sigOf(messages);
+            }
+            input.value = '';
+            counter.textContent = '0/500';
+            clearAttachment();
+            cancelReply();
+            render();
+            scrollToBottom();
+          } else {
+            showError(data.error || 'Could not send that message.');
+            if (pendingFile) attachName.textContent = attachName.textContent.replace('Uploading… ', '');
+          }
+        })
+        .catch(function () {
+          showError('Could not send that — check your connection.');
+          if (pendingFile) attachName.textContent = attachName.textContent.replace('Uploading… ', '');
+        })
+        .then(function () {
+          sending = false;
+          input.readOnly = false;
+          attachBtn.disabled = false;
+          input.focus();
+        });
+    });
+
+    newPill.addEventListener('click', scrollToBottom);
+    list.addEventListener('scroll', function () { if (nearBottom()) newPill.hidden = true; });
+
+    // ── polling ──────────────────────────────────────────
+    function poll() {
+      if (polling || document.hidden || editingId) return;
+      polling = true;
+      fetch('/community/messages')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.messages && !editingId) setMessages(data.messages);
+          if (typeof data.onlineCount === 'number') onlineEl.textContent = data.onlineCount;
+        })
+        .catch(function () {})
+        .then(function () { polling = false; });
+    }
+
+    messages = initial;
+    signature = sigOf(initial);
+    render();
+    scrollToBottom();
+    setInterval(poll, 4000);
+    setInterval(function () { if (!editingId) { signature = ''; } }, 60000); // refresh day labels
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+  })();
+</script>

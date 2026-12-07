@@ -1,0 +1,141 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Site status</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/web-hosting" class="btn btn-ghost">← Web Hosting</a>
+      </div>
+    </div>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="dash-hero">
+      <div class="dash-hero-left">
+        <div class="status-icon-circle pending" id="whIcon" style="margin:0"><span class="spinner" id="whSpinner"></span></div>
+        <div>
+          <div class="dash-hero-eyebrow"><span class="mono"><%= site.app_name %></span> · <%= site.github_owner %>/<%= site.github_repo %></div>
+          <div class="dash-hero-name" style="font-size:17px" id="whHeading">Building your site…</div>
+          <p style="margin:4px 0 0;font-size:12px;color:var(--text-faint)" id="whSub">This usually takes a minute or two. You can leave this page — it keeps building and we'll email you when it's live.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Console: build output with clickable links, then the Render-style "live" lines -->
+    <div class="dash-panel" id="consolePanel" style="<%= site.status === 'pending' ? '' : 'display:none' %>">
+      <div class="dash-panel-title">Console</div>
+      <pre class="logs-box console-box" id="buildLog">Waiting for the build to start…</pre>
+    </div>
+
+    <!-- Live link -->
+    <div class="dash-panel" id="whUrlPanel" style="display:none">
+      <div class="dash-panel-title">Your site</div>
+      <div class="alive-line" id="aliveLine">
+        <span class="alive-dot"></span>
+        <span class="alive-text">Your website is alive on</span>
+        <a class="alive-link" id="aliveLink" href="#" target="_blank" rel="noopener"></a>
+        <button type="button" class="alive-copy" id="aliveCopy">Copy link</button>
+      </div>
+      <p class="hint" style="margin-top:10px"><% if (site.plan === 'starter') { %>Your first <%= cfg.freeDays %> days are free. When they end the site is paused (never deleted) until you upgrade to Pro — <%= cfg.proCoins %> HC ≈ $<%= cfg.proUsd %> a month. We'll email you before it ends.<% } else { %>You're on Pro. It renews at <%= cfg.proCoins %> HC every <%= cfg.periodDays %> days; if that can't be paid the site pauses (nothing is deleted).<% } %></p>
+      <div class="btn-row" style="margin-top:12px">
+        <a class="btn btn-primary" id="whVisit" href="#" target="_blank" rel="noopener" style="width:auto;padding:10px 22px">Visit site</a>
+        <a class="btn btn-ghost" href="/web-hosting/site/<%= site.id %>/logs" style="width:auto;padding:10px 22px">Runtime logs</a>
+        <a class="btn btn-ghost" href="/web-hosting" style="width:auto;padding:10px 22px">Manage sites</a>
+      </div>
+    </div>
+
+    <div class="alert alert-error" id="whFail" style="display:none"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    var id = <%= site.id %>;
+    var initial = { status: '<%= site.status %>', url: <%- JSON.stringify(site.heroku_app_url || null) %>, failureMessage: <%- JSON.stringify(site.failure_message || null) %> };
+    var done = false, streaming = false, raw = '', liveHtml = '';
+    var logEl = document.getElementById('buildLog');
+
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function copy(text, btn, label) {
+      function ok() { var o = btn.textContent; btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = label || o; }, 1400); }
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok);
+      else { var i = document.createElement('textarea'); i.value = text; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); ok(); }
+    }
+
+    // Console rendering: strip colour codes, make every URL tappable, tint "==>" lines.
+    function render() {
+      var clean = raw.replace(/\u001b\[[0-9;]*m/g, '').replace(/\u241b\[[0-9;]*m/g, '');
+      var html = esc(clean)
+        .replace(/(https?:\/\/[^\s<]+)/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener" class="console-link">' + u + '</a>'; })
+        .replace(/^(==&gt;.*)$/gm, '<span class="c-arrow">$1</span>');
+      var nearBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
+      logEl.innerHTML = html + liveHtml;
+      if (nearBottom) logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function streamBuild(buildId) {
+      if (streaming || !buildId) return;
+      streaming = true; raw = '';
+      fetch('/api/web-hosting/build-log/' + id + '/' + buildId, { credentials: 'same-origin' }).then(function (r) {
+        var reader = r.body.getReader(), dec = new TextDecoder();
+        (function pump() {
+          reader.read().then(function (x) {
+            if (x.done) return;
+            raw += dec.decode(x.value, { stream: true }); render(); pump();
+          });
+        })();
+      }).catch(function () { streaming = false; });
+    }
+
+    function show(d) {
+      if (d.status === 'succeeded') {
+        done = true;
+        document.getElementById('whSpinner').style.display = 'none';
+        document.getElementById('whIcon').className = 'status-icon-circle success';
+        document.getElementById('whIcon').textContent = '✓';
+        document.getElementById('whHeading').textContent = 'App deployed successfully ✅';
+        document.getElementById('whSub').textContent = 'Your site is online. Open the link to view it.';
+        if (!d.url && !sessionStorage.getItem('urlRetry' + id)) { sessionStorage.setItem('urlRetry' + id, '1'); setTimeout(function () { location.reload(); }, 3000); }   // link still being fetched — retry once
+        var a = document.getElementById('aliveLink'); a.href = d.url || '#'; a.textContent = d.url || 'preparing your link…';
+        document.getElementById('whVisit').href = d.url || '#';
+        document.getElementById('aliveCopy').onclick = function () { if (d.url) copy(d.url, this, 'Copy link'); };
+        document.getElementById('whUrlPanel').style.display = '';
+        // Render-style closing lines inside the console itself.
+        liveHtml = '\n<span class="c-arrow">==&gt; App deployed successfully ✅</span>\n<span class="c-arrow">==&gt; Your website is alive on <a href="' + d.url + '" target="_blank" rel="noopener" class="console-link live">' + d.url + '</a></span>\n';
+        if (document.getElementById('consolePanel').style.display !== 'none') render();
+      } else if (d.status === 'stopped') {
+        done = true;
+        document.getElementById('whSpinner').style.display = 'none';
+        document.getElementById('whIcon').className = 'status-icon-circle pending';
+        document.getElementById('whIcon').textContent = '⏸';
+        document.getElementById('whHeading').textContent = 'This site is paused';
+        document.getElementById('whSub').textContent = d.failureMessage || 'Resume or upgrade it from Web Hosting.';
+      } else if (d.status === 'failed') {
+        done = true;
+        document.getElementById('whSpinner').style.display = 'none';
+        document.getElementById('whIcon').className = 'status-icon-circle failed';
+        document.getElementById('whIcon').textContent = '✕';
+        document.getElementById('whHeading').textContent = 'The build failed';
+        document.getElementById('whSub').textContent = 'Your hosting coins / free month were given back. The console shows what went wrong.';
+        document.getElementById('consolePanel').style.display = '';
+        var f = document.getElementById('whFail'); f.textContent = d.failureMessage || 'The build failed.'; f.style.display = '';
+      }
+    }
+
+    function poll() {
+      if (done) return;
+      fetch('/api/web-hosting/site/' + id, { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { streamBuild(d.buildId); show(d); })
+        .catch(function () {});
+    }
+    show(initial);
+    if (!done) { poll(); setInterval(poll, 4000); }
+
+  })();
+</script>
+<%- include('partials/foot') %>

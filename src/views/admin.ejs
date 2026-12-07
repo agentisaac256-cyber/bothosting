@@ -1,0 +1,121 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/admin-sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Admin</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/admin/users" class="btn btn-secondary">All Users</a>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px">Look up a user by email to view their account, change their role, or adjust their JC balance.</p>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <form method="GET" action="/admin" class="deploy-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="email" name="email" placeholder="user@example.com" value="<%= searchedEmail %>" required style="padding-right:90px">
+      <button type="submit" class="btn btn-primary" style="position:absolute;right:5px;top:5px;bottom:5px;width:auto;padding:0 18px">Search</button>
+    </form>
+
+    <% if (searchedEmail && !lookup) { %>
+      <div class="alert alert-error">No user found with that email.</div>
+    <% } %>
+
+    <% if (lookup) { %>
+      <div class="dash-panel admin-user-card">
+        <div class="dash-panel-title"><span>Account</span></div>
+        <div class="badge-row" style="margin-top:0;margin-bottom:14px">
+          <% if (lookup.is_admin) { %><span class="role-badge admin">Admin</span><% } %>
+          <% if (lookup.is_banned) { %><span class="role-badge" style="background:var(--danger-bg);color:var(--danger);border-color:rgba(255,92,114,0.3)">Banned</span><% } %>
+          <% if (lookup.plan === 'premium') { %><span class="role-badge premium">Premium</span><% } %>
+          <% if (lookup.badge_verified) { %><span class="role-badge verified">Verified</span><% } %>
+          <span class="role-badge level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12" style="vertical-align:-1px;margin-right:3px"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg><%= lookup.level.name %></span>
+        </div>
+        <div class="row"><span class="k">Email</span><span class="v"><%= lookup.email %></span></div>
+        <div class="row"><span class="k">Joined</span><span class="v"><%= new Date(Number(lookup.created_at)).toLocaleDateString() %></span></div>
+      </div>
+
+      <div class="dash-stat-grid">
+        <div class="dash-stat-card coins"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg></div><div class="value"><%= lookup.coins %></div><div class="label">JC Balance</div></div>
+        <div class="dash-stat-card active"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20c.2-2.4 1.8-4 4-4.3"/></svg></div><div class="value"><%= lookup.referralCount %></div><div class="label">Referrals</div></div>
+        <div class="dash-stat-card total"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div><div class="value"><%= lookup.deployStats.total %></div><div class="label">Total Bots</div></div>
+        <div class="dash-stat-card inactive"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></div><div class="value"><%= lookup.deployStats.active %></div><div class="label">Active Bots</div></div>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>Role &amp; plan</span></div>
+        <div class="btn-row" style="margin-bottom:10px">
+          <form method="POST" action="/admin/set-role">
+            <input type="hidden" name="email" value="<%= lookup.email %>">
+            <input type="hidden" name="role" value="<%= lookup.is_admin ? 'user' : 'admin' %>">
+            <button type="submit" class="btn <%= lookup.is_admin ? 'btn-secondary' : 'btn-primary' %>">
+              <%= lookup.is_admin ? 'Demote to Normal User' : 'Promote to Admin' %>
+            </button>
+          </form>
+          <form method="POST" action="/admin/set-badge">
+            <input type="hidden" name="email" value="<%= lookup.email %>">
+            <input type="hidden" name="badge" value="<%= lookup.badge_verified ? 'false' : 'true' %>">
+            <button type="submit" class="btn <%= lookup.badge_verified ? 'btn-secondary' : 'btn-primary' %>">
+              <%= lookup.badge_verified ? 'Remove Verified Badge' : 'Give Verified Badge' %>
+            </button>
+          </form>
+          <form method="POST" action="/admin/set-plan">
+            <input type="hidden" name="email" value="<%= lookup.email %>">
+            <input type="hidden" name="plan" value="<%= lookup.plan === 'premium' ? 'none' : 'premium' %>">
+            <button type="submit" class="btn <%= lookup.plan === 'premium' ? 'btn-secondary' : 'btn-primary' %>">
+              <%= lookup.plan === 'premium' ? 'Remove Premium' : 'Make Premium' %>
+            </button>
+          </form>
+          <% if (!lookup.is_admin) { %>
+          <form method="POST" action="/admin/set-ban">
+            <input type="hidden" name="email" value="<%= lookup.email %>">
+            <input type="hidden" name="banned" value="<%= lookup.is_banned ? 'false' : 'true' %>">
+            <button type="submit" class="btn <%= lookup.is_banned ? 'btn-secondary' : 'btn-danger' %>">
+              <%= lookup.is_banned ? 'Unban User' : 'Ban User' %>
+            </button>
+          </form>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>Pro coins (Web hosting) — <%= lookup.hosting_coins || 0 %> now</span></div>
+        <form method="POST" action="/admin/add-hosting-coins">
+          <input type="hidden" name="email" value="<%= lookup.email %>">
+          <div class="field" style="margin-bottom:0">
+            <label for="hamount">Amount (negative to remove) — 50 = one Pro month, 100 = two</label>
+            <input type="text" id="hamount" name="amount" class="mono-field" placeholder="e.g. 50 or -50" required>
+          </div>
+          <p class="hint" style="margin-top:8px">Only spendable on Web hosting, never expires, and used before the user's JC.</p>
+          <button type="submit" class="btn btn-primary" style="margin-top:12px">Give Pro coins</button>
+        </form>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>Adjust JC balance</span></div>
+        <form method="POST" action="/admin/add-coins">
+          <input type="hidden" name="email" value="<%= lookup.email %>">
+          <div class="field">
+            <label for="amount">Amount (use a negative number to deduct)</label>
+            <input type="text" id="amount" name="amount" class="mono-field" placeholder="e.g. 200 or -50" required>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="expiry">If crediting coins, extend expiry by</label>
+            <select id="expiry" name="expiry" style="width:100%;background:var(--bg-inset);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:11px 12px;font-size:14.5px;font-family:var(--font-body)">
+              <option value="none">Don't change expiry</option>
+              <option value="small">1 month (100 / 250 / 500 JC packages)</option>
+              <option value="large">2 months (1500 / 3000 JC packages)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:16px">Update balance</button>
+        </form>
+      </div>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/foot') %>

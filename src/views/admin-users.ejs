@@ -1,0 +1,121 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/admin-sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>All Users</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/admin" class="btn btn-secondary">Single lookup</a>
+      </div>
+    </div>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="dash-stat-grid">
+      <div class="dash-stat-card total"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20c.2-2.4 1.8-4 4-4.3"/></svg></div><div class="value"><%= statusCounts.total %></div><div class="label">Total Users</div></div>
+      <div class="dash-stat-card active"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg></div><div class="value"><%= statusCounts.admins %></div><div class="label">Admins</div></div>
+      <div class="dash-stat-card coins"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg></div><div class="value"><%= statusCounts.premium %></div><div class="label">Premium</div></div>
+      <div class="dash-stat-card inactive"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg></div><div class="value"><%= statusCounts.banned %></div><div class="label">Banned</div></div>
+    </div>
+
+    <form method="GET" action="/admin/users" class="deploy-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" name="q" placeholder="Search by email…" value="<%= search %>" style="padding-right:90px">
+      <button type="submit" class="btn btn-primary" style="position:absolute;right:5px;top:5px;bottom:5px;width:auto;padding:0 18px">Search</button>
+    </form>
+
+    <div class="users-meta"><%= total %> user<%= total === 1 ? '' : 's' %> total<%= search ? ` matching "${search}"` : '' %></div>
+
+    <div class="users-table-wrap">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>JC</th>
+            <th>Bots</th>
+            <th>Referrals</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!users.length) { %>
+          <tr><td colspan="7" style="text-align:center;color:var(--text-faint);padding:30px">No users found.</td></tr>
+          <% } %>
+          <% users.forEach(function(u) { %>
+          <tr>
+            <td>
+              <div class="email-cell">
+                <% if (u.avatar_updated_at) { %>
+                  <img class="mini-avatar mini-avatar-img" src="/avatar/<%= u.id %>?v=<%= u.avatar_updated_at %>" alt="">
+                <% } else { %>
+                  <div class="mini-avatar"><%= u.email.charAt(0).toUpperCase() %></div>
+                <% } %>
+                <span><%= u.email %></span>
+              </div>
+            </td>
+            <td>
+              <div class="badge-row" style="margin:0">
+                <% if (u.is_admin) { %><span class="role-badge admin">Admin</span><% } %>
+                <% if (u.is_banned) { %><span class="role-badge" style="background:var(--danger-bg);color:var(--danger);border-color:rgba(255,92,114,0.3)">Banned</span><% } %>
+                <% if (u.plan === 'premium') { %><span class="role-badge premium">Premium</span><% } %>
+                <% if (u.badge_verified) { %><span class="role-badge verified">Verified</span><% } %>
+                <% if (!u.is_admin && u.plan !== 'premium' && !u.is_banned) { %><span class="role-badge">User</span><% } %>
+              </div>
+            </td>
+            <td class="mono"><%= u.coins %></td>
+            <td><%= u.active_deploy_count %> / <%= u.deploy_count %></td>
+            <td><%= u.referral_count %></td>
+            <td><%= new Date(Number(u.created_at)).toLocaleDateString() %></td>
+            <td>
+              <div class="row-actions">
+                <form method="POST" action="/admin/set-role">
+                  <input type="hidden" name="email" value="<%= u.email %>">
+                  <input type="hidden" name="role" value="<%= u.is_admin ? 'user' : 'admin' %>">
+                  <input type="hidden" name="from" value="users">
+                  <button type="submit" class="<%= u.is_admin ? 'danger' : '' %>"><%= u.is_admin ? 'Demote' : 'Promote' %></button>
+                </form>
+                <form method="POST" action="/admin/set-plan">
+                  <input type="hidden" name="email" value="<%= u.email %>">
+                  <input type="hidden" name="plan" value="<%= u.plan === 'premium' ? 'none' : 'premium' %>">
+                  <input type="hidden" name="from" value="users">
+                  <button type="submit" class="gold"><%= u.plan === 'premium' ? 'Unpremium' : 'Premium' %></button>
+                </form>
+                <form method="POST" action="/admin/set-badge">
+                  <input type="hidden" name="email" value="<%= u.email %>">
+                  <input type="hidden" name="badge" value="<%= u.badge_verified ? 'false' : 'true' %>">
+                  <input type="hidden" name="from" value="users">
+                  <button type="submit"><%= u.badge_verified ? 'Unverify' : 'Verify' %></button>
+                </form>
+                <a href="/admin?email=<%= encodeURIComponent(u.email) %>"><button type="button">View</button></a>
+                <% if (!u.is_admin) { %>
+                <form method="POST" action="/admin/set-ban">
+                  <input type="hidden" name="email" value="<%= u.email %>">
+                  <input type="hidden" name="banned" value="<%= u.is_banned ? 'false' : 'true' %>">
+                  <input type="hidden" name="from" value="users">
+                  <button type="submit" class="<%= u.is_banned ? '' : 'danger' %>"><%= u.is_banned ? 'Unban' : 'Ban' %></button>
+                </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (totalPages > 1) { %>
+    <div class="pagination">
+      <a class="<%= page <= 1 ? 'disabled' : '' %>" href="/admin/users?q=<%= encodeURIComponent(search) %>&page=<%= page - 1 %>">‹</a>
+      <span class="current"><%= page %> / <%= totalPages %></span>
+      <a class="<%= page >= totalPages ? 'disabled' : '' %>" href="/admin/users?q=<%= encodeURIComponent(search) %>&page=<%= page + 1 %>">›</a>
+    </div>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/foot') %>

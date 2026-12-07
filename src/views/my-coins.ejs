@@ -1,0 +1,51 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>My Coins</h1>
+      </div>
+      <div class="page-header-actions">
+      </div>
+    </div>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="dash-hero">
+      <div class="dash-hero-left">
+        <div class="dash-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="26" height="26" style="color:#fff"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg></div>
+        <div>
+          <div class="dash-hero-eyebrow">Your balance</div>
+          <div class="dash-hero-name"><%= user.coins %> JC</div>
+          <% if (user.coins_expire_at) { %>
+            <div class="dash-hero-badges">
+              <span class="role-badge <%= user.coins > 0 ? 'verified' : 'admin' %>">
+                <% if (user.coins > 0) { %>Valid until <%= new Date(Number(user.coins_expire_at)).toLocaleDateString() %><% } else { %>Balance expired<% } %>
+              </span>
+              <% if (isPremium) { %><span class="role-badge premium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12" style="vertical-align:-1px;margin-right:3px"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Premium</span><% } %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+      <a href="/topup" class="btn btn-primary" style="width:auto;padding:12px 22px;flex-shrink:0">Buy coins</a>
+    </div>
+
+    <div class="dash-stat-grid">
+      <div class="dash-stat-card total"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg></div><div class="value"><%= deployCost %> JC</div><div class="label">Deploy Cost</div></div>
+      <div class="dash-stat-card active"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div><div class="value"><%= renewalCost %> JC</div><div class="label">Renews every <%= renewalHours %>h</div></div>
+      <div class="dash-stat-card coins"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20c.2-2.4 1.8-4 4-4.3"/></svg></div><div class="value"><%= referralBonus %> JC</div><div class="label">Per Referral</div></div>
+    </div>
+
+    <div class="dash-panel">
+      <div class="dash-panel-title"><span>How JC works</span></div>
+      <p style="margin-bottom:8px">Deploying any bot costs <strong style="color:var(--text)"><%= deployCost %> JC</strong> up front. After that, keeping it running costs <strong style="color:var(--text)"><%= renewalCost %> JC every <%= renewalHours %> hours</strong> — if your balance can't cover a renewal, that bot is paused (not deleted) until you top up and resume it from My Bots.</p>
+      <p style="margin-bottom:0">You've referred <strong style="color:var(--text)"><%= referralCount %></strong> people so far — grab your referral link from the Dashboard to invite more.</p>
+    </div>
+
+    <a href="/my-bots" class="btn btn-secondary" style="max-width:200px">View my bots</a>
+  </div>
+</div>
+<%- include('partials/foot') %>

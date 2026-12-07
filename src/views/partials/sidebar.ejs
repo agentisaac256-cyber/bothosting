@@ -1,0 +1,125 @@
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a href="/dashboard" class="brand">
+      <img src="/images/logo.jpg" alt="<%= siteName %> logo" class="brand-mark-img">
+      <span><%= siteName %><span class="dot">.</span></span>
+    </a>
+  </div>
+  <!-- Notifications, theme toggle, coin balance and account menu now live
+       in the persistent topbar (see partials/topbar.ejs) so they're
+       reachable even when this sidebar is off-canvas on mobile. -->
+
+  <nav class="sidebar-menu">
+    <a href="/dashboard" class="<%= currentPath === '/dashboard' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a href="/host" class="<%= currentPath === '/host' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>
+      <span>Start Hosting</span>
+    </a>
+    <a href="/deploy" class="<%= currentPath && currentPath.indexOf('/deploy') === 0 ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>
+      <span>Deploy Bot</span>
+    </a>
+    <a href="/my-bots" class="<%= currentPath === '/my-bots' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+      <span>My Bots</span>
+    </a>
+    <a href="/web-hosting" class="<%= currentPath && currentPath.indexOf('/web-hosting') === 0 ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
+      <span>Web Hosting</span>
+    </a>
+    <a href="/activity" class="<%= currentPath === '/activity' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      <span>Activity</span>
+    </a>
+    <a href="/game" class="<%= currentPath === '/game' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="18" r=".8"/><circle cx="16.5" cy="18" r=".8"/></svg>
+      <span>Play &amp; Earn</span>
+    </a>
+    <a href="/request-bot" class="<%= currentPath === '/request-bot' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 12v4M10 14h4"/></svg>
+      <span>Request a Bot</span>
+    </a>
+    <a href="/community" class="<%= currentPath === '/community' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>Community</span>
+    </a>
+    <a href="/developers" class="<%= currentPath === '/developers' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+      <span>Developers</span>
+    </a>
+    <a href="/docs" class="<%= currentPath === '/docs' ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>API Docs</span>
+    </a>
+    <% if (user.is_admin) { %>
+    <div class="sidebar-divider"></div>
+    <a href="/admin" class="<%= currentPath && currentPath.indexOf('/admin') === 0 ? 'active' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"/></svg>
+      <span>Admin</span>
+    </a>
+    <% } %>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button type="button" class="install-app-btn" id="installAppBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+      <span>Install app</span>
+    </button>
+    <div class="sidebar-user">
+      <% if (user.avatar_updated_at) { %>
+        <img class="sidebar-avatar sidebar-avatar-img" src="/avatar/<%= user.id %>?v=<%= user.avatar_updated_at %>" alt="">
+      <% } else { %>
+        <div class="sidebar-avatar"><%= (user.username || user.email).charAt(0).toUpperCase() %></div>
+      <% } %>
+      <div class="sidebar-user-meta">
+        <div class="name"><%= user.username || user.email.split('@')[0] %></div>
+        <div class="email"><%= user.email %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('topbar') %>
+
+<!-- iOS/other browsers with no native install prompt get shown these
+     steps instead — see /js/pwa.js -->
+<div class="install-sheet-backdrop" id="installSheetBackdrop">
+  <div class="install-sheet">
+    <h4>Install <%= siteName %></h4>
+    <p id="installSheetSteps">Add this app to your home screen for quick, full-screen access.</p>
+    <button type="button" class="install-sheet-close" id="installSheetClose">Got it</button>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var sidebar = document.getElementById('sidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    var toggle = document.getElementById('sidebarToggle');
+
+    function closeSidebar() {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+    function openSidebar() {
+      sidebar.classList.add('open');
+      overlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        if (sidebar.classList.contains('open')) closeSidebar(); else openSidebar();
+      });
+    }
+    overlay.addEventListener('click', closeSidebar);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeSidebar();
+    });
+  });
+</script>

@@ -1,0 +1,32 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header"><div class="page-header-left"><h1>Activity</h1></div></div>
+    <p style="margin-top:-12px;margin-bottom:16px">Everything you've done on the platform, newest first.</p>
+
+    <div class="dash-panel">
+      <% if (!events.length) { %>
+        <p class="home-empty">Nothing yet — deploy a bot or host a website and it will show up here.</p>
+        <a href="/host" class="btn btn-primary" style="width:auto">Start hosting</a>
+      <% } else { %>
+        <div class="act-list">
+          <% events.forEach(function (e) { %>
+            <a class="act-row" href="<%= e.href %>">
+              <span class="act-dot act-<%= e.kind %>"></span>
+              <span class="act-main"><span class="act-title"><%= e.title %></span><% if (e.detail) { %><span class="act-detail"><%= e.detail %></span><% } %></span>
+              <span class="act-time js-ago" data-ts="<%= e.ts %>"></span>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.js-ago').forEach(function (el) {
+    var s = Math.max(0, (Date.now() - Number(el.getAttribute('data-ts'))) / 1000);
+    el.textContent = s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago';
+  });
+</script>
+<%- include('partials/foot') %>

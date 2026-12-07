@@ -1,0 +1,97 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/admin-sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Payments</h1>
+      </div>
+      <div class="page-header-actions">
+      </div>
+    </div>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <% if (pendingCount > 0) { %>
+      <div class="alert alert-error" style="margin-bottom:16px">
+        <%= pendingCount %> payment<%= pendingCount === 1 ? '' : 's' %> waiting for review — mostly manual MiniPay top-ups where someone's sent WhatsApp proof.
+      </div>
+    <% } %>
+
+    <div class="badge-row" style="margin-bottom:16px;gap:8px">
+      <a href="/admin/payments?status=" class="badge badge-succeeded" style="<%= status ? 'opacity:.45' : '' %>">All</a>
+      <a href="/admin/payments?status=pending" class="badge badge-pending" style="<%= status && status !== 'pending' ? 'opacity:.45' : '' %>">Pending</a>
+      <a href="/admin/payments?status=completed" class="badge badge-completed" style="<%= status && status !== 'completed' ? 'opacity:.45' : '' %>">Completed</a>
+      <a href="/admin/payments?status=failed" class="badge badge-failed" style="<%= status && status !== 'failed' ? 'opacity:.45' : '' %>">Failed</a>
+    </div>
+
+    <div class="users-meta"><%= total %> payment<%= total === 1 ? '' : 's' %><%= status ? ` — ${status}` : '' %></div>
+
+    <div class="users-table-wrap">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>User</th>
+            <th>Package</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!payments.length) { %>
+          <tr><td colspan="7" style="text-align:center;color:var(--text-faint);padding:30px">No payments found.</td></tr>
+          <% } %>
+          <% payments.forEach(function(p) { %>
+          <tr>
+            <td><span class="mono" style="color:var(--text)"><%= p.reference %></span></td>
+            <td><%= p.user_email %></td>
+            <td>
+              <div style="color:var(--text)"><%= p.coins %> JC</div>
+              <div style="font-size:12px;color:var(--text-faint)"><%= p.amount_local && p.currency ? Number(p.amount_local).toLocaleString() + ' ' + p.currency + (p.country ? ' · ' + p.country : '') : Number(p.amount_ugx).toLocaleString() + ' UGX' %></div>
+            </td>
+            <td><%= p.provider === 'minipay-manual' ? 'MiniPay (manual)' : (p.provider || 'MarzPay') %></td>
+            <td><span class="badge badge-<%= p.status %>"><%= p.status %></span></td>
+            <td><%= new Date(Number(p.created_at)).toLocaleDateString() %></td>
+            <td>
+              <% if (p.status === 'pending') { %>
+              <div class="row-actions">
+                <form method="POST" action="/admin/payments/<%= p.id %>/approve">
+                  <button type="submit">Approve</button>
+                </form>
+                <form method="POST" action="/admin/payments/<%= p.id %>/reject" class="reject-payment-form">
+                  <input type="hidden" name="reason" value="Payment could not be verified.">
+                  <button type="submit" class="danger">Reject</button>
+                </form>
+              </div>
+              <% } else { %>
+              <span style="color:var(--text-faint);font-size:12.5px"><%= p.failure_message || '—' %></span>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (totalPages > 1) { %>
+    <div class="pagination">
+      <a class="<%= page <= 1 ? 'disabled' : '' %>" href="/admin/payments?status=<%= encodeURIComponent(status) %>&page=<%= page - 1 %>">‹</a>
+      <span class="current"><%= page %> / <%= totalPages %></span>
+      <a class="<%= page >= totalPages ? 'disabled' : '' %>" href="/admin/payments?status=<%= encodeURIComponent(status) %>&page=<%= page + 1 %>">›</a>
+    </div>
+    <% } %>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.reject-payment-form').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      if (!confirm('Reject this payment? The user will see it as failed.')) e.preventDefault();
+    });
+  });
+</script>
+<%- include('partials/foot') %>

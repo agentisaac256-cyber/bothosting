@@ -1,0 +1,220 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Home</h1>
+      </div>
+      <div class="page-header-actions">
+        <a href="/host" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="vertical-align:-2px;margin-right:4px"><path d="M12 5v14M5 12h14"/></svg>Start hosting
+        </a>
+      </div>
+    </div>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <!-- Who + both wallets -->
+    <div class="dash-hero">
+      <div class="dash-hero-left">
+        <% if (user.avatar_updated_at) { %>
+          <img class="dash-avatar dash-avatar-img" src="/avatar/<%= user.id %>?v=<%= user.avatar_updated_at %>" alt="">
+        <% } else { %>
+          <div class="dash-avatar"><%= (user.username || user.email).charAt(0).toUpperCase() %></div>
+        <% } %>
+        <div>
+          <div class="dash-hero-eyebrow" id="dashGreeting">Welcome back</div>
+          <div class="dash-hero-name"><%= user.username || user.email.split('@')[0] %></div>
+          <div class="dash-hero-badges">
+            <span class="role-badge level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12" style="vertical-align:-1px;margin-right:3px"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg><%= level.name %></span>
+            <% if (user.is_admin) { %><span class="role-badge admin">Admin</span><% } %>
+            <% if (user.plan === 'premium') { %><span class="role-badge premium">Premium</span><% } %>
+            <% if (packageUntil) { %><span class="role-badge premium">Package month</span><% } %>
+          </div>
+        </div>
+      </div>
+      <div class="home-wallets">
+        <a class="home-wallet" href="/topup"><div class="label">Bot coins</div><div class="value"><%= user.coins %> <small>JC</small></div></a>
+        <a class="home-wallet" href="/topup#hosting"><div class="label">Hosting coins</div><div class="value"><%= user.hosting_coins %> <small>HC</small></div></a>
+      </div>
+    </div>
+
+    <!-- Start hosting: the two things you can put online -->
+    <div class="start-grid" style="margin-bottom:16px">
+      <div class="start-card">
+        <div class="start-icon bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div>
+        <h3>Deploy a WhatsApp bot</h3>
+        <p><%= deployCost %> JC to deploy · <%= renewalCost %> JC every <%= renewalHours %>h. Claim <%= dailyClaimCoins %> JC daily and one bot stays online free.</p>
+        <a href="/deploy" class="btn btn-primary">Deploy a bot</a>
+      </div>
+      <div class="start-card">
+        <div class="start-icon web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
+        <h3>Host a website</h3>
+        <p>First <%= hosting.freeDays %> days free from your GitHub repo, then <%= hosting.proCoins %> HC ($<%= hosting.proUsd %>) a month.</p>
+        <a href="/web-hosting" class="btn btn-primary">Host a website</a>
+      </div>
+    </div>
+
+    <!-- Daily claim -->
+    <div class="dash-claim-card <%= claimWaitUntil ? '' : 'ready' %>" id="claimCard" data-wait-until="<%= claimWaitUntil || '' %>" data-claim-coins="<%= dailyClaimCoins %>">
+      <div class="dash-claim-left">
+        <div class="dash-claim-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20"><rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M3 8h18M12 8v13M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div>
+        <div>
+          <h3>Daily coins</h3>
+          <p id="claimSub"><%- claimWaitUntil ? 'Next claim in <span id="claimCountdown" class="mono">--:--:--</span>' : `Claim +${dailyClaimCoins} JC — it covers one bot's daily renewal.` %></p>
+        </div>
+      </div>
+      <form method="POST" action="/dashboard/claim">
+        <button type="submit" class="btn btn-primary" id="claimBtn" <%= claimWaitUntil ? 'disabled' : '' %>>
+          <%= claimWaitUntil ? 'Claimed' : `Claim ${dailyClaimCoins} JC` %>
+        </button>
+      </form>
+    </div>
+
+    <!-- Everything, one tap away -->
+    <div class="home-tiles">
+      <a class="home-tile" href="/deploy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Deploy bot</a>
+      <a class="home-tile" href="/my-bots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>My bots</a>
+      <a class="home-tile" href="/web-hosting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>Host website</a>
+      <a class="home-tile" href="/game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>Play &amp; Earn</a>
+      <a class="home-tile" href="/topup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg>Buy coins</a>
+      <a class="home-tile" href="/community"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 11a3 3 0 1 0 0-6M21 20c0-2.5-1.6-4.3-4-5"/></svg>Community</a>
+      <a class="home-tile" href="/web-hosting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 21h8"/></svg>My sites</a>
+      <a class="home-tile" href="/support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Support</a>
+      <a class="home-tile" href="/activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</a>
+      <a class="home-tile" href="/profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Profile</a>
+    </div>
+
+    <% if (needsAttention && needsAttention.length) { %>
+    <div class="dash-panel attention-panel">
+      <div class="dash-panel-title"><span>Need attention</span></div>
+      <% var attnIcons = {
+        payment: '<path d="M2 10h20M6 15h4"/><rect x="2" y="5" width="20" height="14" rx="2"/>',
+        coins: '<circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/>',
+        bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/>',
+        ticket: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
+      }; %>
+      <% needsAttention.forEach(function (item) { %>
+        <a href="<%= item.href %>" class="attention-item">
+          <span class="left">
+            <span class="icon-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><%- attnIcons[item.icon] || attnIcons.bot %></svg></span>
+            <%= item.text %>
+          </span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <!-- At a glance -->
+    <div class="dash-stat-grid">
+      <div class="dash-stat-card active"><div class="value"><%= stats.active %><small style="font-size:12px;color:var(--text-faint)"> / <%= stats.total %></small></div><div class="label">Bots running</div></div>
+      <div class="dash-stat-card total"><div class="value"><%= slotsUsed %><small style="font-size:12px;color:var(--text-faint)"> / <%= slotsTotal %></small></div><div class="label">Bot slots</div></div>
+      <div class="dash-stat-card coins"><div class="value"><%= siteCount %></div><div class="label">Websites</div></div>
+      <div class="dash-stat-card inactive"><div class="value"><%= referralCount %></div><div class="label">Referrals</div></div>
+    </div>
+
+    <% if (packageUntil) { %>
+      <div class="mb-ok">Package month active — your first <%= freeBots %> bots renew with no coin deduction until <span class="js-local-time" data-ts="<%= packageUntil %>"></span>.</div>
+    <% } %>
+
+    <!-- Your stuff -->
+    <div class="home-cols">
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>My bots</span><a href="/my-bots">Manage →</a></div>
+        <% if (!deployments.length) { %>
+          <p class="home-empty">No bots yet.</p>
+          <a href="/deploy" class="btn btn-ghost" style="width:auto">Deploy your first bot</a>
+        <% } else { deployments.forEach(function (d) { %>
+          <div class="home-row">
+            <div class="home-row-main"><span class="n"><span class="dot <%= d.status %>" style="margin-right:6px"></span><%= d.app_name %></span><span class="s"><%= d.bot_slug %></span></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span class="badge badge-<%= d.status %>"><%= d.status %></span><a href="/my-bots" class="view-link">Open</a></div>
+          </div>
+        <% }) } %>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>My websites</span><a href="/web-hosting">Manage →</a></div>
+        <% if (!sites.length) { %>
+          <p class="home-empty">No websites yet.</p>
+          <a href="/web-hosting" class="btn btn-ghost" style="width:auto">Host your first site</a>
+        <% } else { sites.forEach(function (st) { %>
+          <div class="home-row">
+            <div class="home-row-main"><span class="n"><%= st.app_name %></span><span class="s"><%= st.github_owner + '/' + st.github_repo %></span></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+              <span class="badge badge-<%= st.status %>"><%= st.status %></span>
+              <% if (st.status === 'succeeded' && st.heroku_app_url) { %><a href="<%= st.heroku_app_url %>" target="_blank" rel="noopener" class="view-link">Visit</a><% } else { %><a href="/web-hosting" class="view-link">Open</a><% } %>
+            </div>
+          </div>
+        <% }) } %>
+      </div>
+    </div>
+
+    <div class="dash-referral" style="margin-top:14px">
+      <div class="dash-panel-title" style="margin-bottom:6px"><span>Referral program</span></div>
+      <p style="margin-bottom:0">Share your link — earn <strong style="color:var(--text)"><%= referralBonus %> JC</strong> for every sign-up, credited once they verify. You've referred <strong style="color:var(--text)"><%= referralCount %></strong> so far.</p>
+      <div class="dash-referral-row">
+        <span class="link-text" id="refLink"><%= referralLink %></span>
+        <button class="copy-btn" id="copyRefBtn" type="button">Copy</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.getElementById('copyRefBtn').addEventListener('click', function () {
+    var text = document.getElementById('refLink').textContent;
+    navigator.clipboard.writeText(text).then(function () {
+      var btn = document.getElementById('copyRefBtn');
+      var original = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(function () { btn.textContent = original; }, 1500);
+    });
+  });
+
+  (function () {
+    var card = document.getElementById('claimCard');
+    var waitUntil = Number(card.getAttribute('data-wait-until'));
+    if (!waitUntil) return; // already claimable, nothing to count down
+
+    var countdownEl = document.getElementById('claimCountdown');
+    var btn = document.getElementById('claimBtn');
+    var claimCoins = card.getAttribute('data-claim-coins');
+
+    function tick() {
+      var msLeft = waitUntil - Date.now();
+      if (msLeft <= 0) {
+        // Cooldown's over — flip the card to "ready" without needing a reload.
+        clearInterval(interval);
+        card.classList.add('ready');
+        card.removeAttribute('data-wait-until');
+        document.getElementById('claimSub').textContent = 'Claim +' + claimCoins + ' JC — free, once a day.';
+        btn.disabled = false;
+        btn.textContent = 'Claim ' + claimCoins + ' JC';
+        return;
+      }
+      var totalSeconds = Math.floor(msLeft / 1000);
+      var h = Math.floor(totalSeconds / 3600);
+      var m = Math.floor((totalSeconds % 3600) / 60);
+      var s = totalSeconds % 60;
+      function pad(n) { return String(n).padStart(2, '0'); }
+      countdownEl.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+    }
+
+    tick();
+    var interval = setInterval(tick, 1000);
+  })();
+
+  (function () {
+    var el = document.getElementById('dashGreeting');
+    if (!el) return;
+    var hour = new Date().getHours();
+    el.textContent = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  })();
+  document.querySelectorAll('.js-local-time').forEach(function (el) {
+    el.textContent = new Date(Number(el.getAttribute('data-ts'))).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  });
+</script>
+<%- include('partials/foot') %>

@@ -1,0 +1,201 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>My Profile</h1>
+      </div>
+      <div class="page-header-actions">
+      </div>
+    </div>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <div class="dash-hero">
+      <div class="dash-hero-left">
+        <div class="dash-avatar-wrap">
+          <% if (user.avatar_updated_at) { %>
+            <img class="dash-avatar dash-avatar-img" src="/avatar/<%= user.id %>?v=<%= user.avatar_updated_at %>" alt="Profile picture">
+          <% } else { %>
+            <div class="dash-avatar"><%= (user.username || user.email).charAt(0).toUpperCase() %></div>
+          <% } %>
+          <form method="POST" action="/my-profile/picture" enctype="multipart/form-data" id="avatarForm">
+            <label class="dash-avatar-edit" for="avatarInput" title="Change profile picture">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </label>
+            <input type="file" name="avatar" id="avatarInput" accept="image/*" hidden>
+          </form>
+          <% if (user.avatar_updated_at) { %>
+            <form method="POST" action="/my-profile/picture/delete" id="avatarRemoveForm">
+              <button type="submit" class="dash-avatar-remove" title="Remove profile picture">&times;</button>
+            </form>
+          <% } %>
+        </div>
+        <div>
+          <div class="dash-hero-eyebrow">@<%= user.username || user.email.split('@')[0] %></div>
+          <div class="dash-hero-name" style="font-size:19px;margin-bottom:8px"><%= user.email %></div>
+          <div class="dash-hero-badges">
+            <% if (user.is_admin) { %><span class="role-badge admin">Admin</span><% } %>
+            <% if (user.plan === 'premium') { %><span class="role-badge premium">Premium</span><% } %>
+            <% if (user.badge_verified) { %><span class="role-badge verified">Verified</span><% } %>
+            <span class="role-badge level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12" style="vertical-align:-1px;margin-right:3px"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg><%= level.name %></span>
+          </div>
+        </div>
+      </div>
+      <div class="dash-balance">
+        <div class="label">JC balance</div>
+        <div class="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg><%= user.coins %></div>
+      </div>
+    </div>
+
+    <div class="dash-panel">
+      <div class="dash-panel-title">
+        <span>Level progress</span>
+        <% if (level.next) { %><span><%= level.next.pointsNeeded %> to <%= level.next.name %></span><% } else { %><span>Top level</span><% } %>
+      </div>
+      <div class="dash-slot-track"><div class="dash-slot-fill" style="width:<%= level.next ? Math.max(6, 100 - (level.next.pointsNeeded / (level.score + level.next.pointsNeeded || 1)) * 100) : 100 %>%"></div></div>
+      <p style="font-size:12px;color:var(--text-faint);margin:10px 0 0">
+        <% if (level.next) { %>Deploys count double, referrals count single toward your next level.<% } else { %><strong style="color:var(--text)">Top level reached</strong> — thanks for building with us.<% } %>
+      </p>
+    </div>
+
+    <div class="dash-stat-grid">
+      <div class="dash-stat-card coins"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg></div><div class="value"><%= user.coins %></div><div class="label">JC Balance</div></div>
+      <div class="dash-stat-card total"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg></div><div class="value">#<%= user.referral_code %></div><div class="label">Referral Code</div></div>
+      <div class="dash-stat-card active"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></div><div class="value" style="font-size:16px"><%= new Date(Number(user.created_at)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) %></div><div class="label">Member Since</div></div>
+    </div>
+
+    <div class="profile-tabs">
+      <button class="profile-tab-btn active" data-tab="info">Information</button>
+      <button class="profile-tab-btn" data-tab="security">Security</button>
+      <button class="profile-tab-btn" data-tab="alerts">Alerts</button>
+      <button class="profile-tab-btn" data-tab="referral">Referral</button>
+    </div>
+
+    <div class="profile-tab-panel active" id="tab-info">
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>Profile information</span></div>
+        <form method="POST" action="/my-profile/username" style="margin-bottom:18px">
+          <div class="field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" value="<%= user.username %>" minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" title="3-20 characters: lowercase letters, numbers, and underscores only" required>
+            <p class="hint">Lowercase letters, numbers, and underscores only.</p>
+          </div>
+          <button type="submit" class="btn btn-secondary" style="width:auto;padding:10px 20px">Save username</button>
+        </form>
+        <div class="field" style="margin-bottom:0">
+          <label>Email</label>
+          <div class="readonly-field"><%= user.email %></div>
+          <p class="hint">Email isn't editable — contact support if you need it changed.</p>
+        </div>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>Deployment activity</span></div>
+        <div class="dash-stat-grid" style="margin-bottom:0">
+          <div class="dash-stat-card total"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg></div><div class="value"><%= deployStats.total %></div><div class="label">Total Bots</div></div>
+          <div class="dash-stat-card active"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></div><div class="value"><%= deployStats.active %></div><div class="label">Active</div></div>
+          <div class="dash-stat-card coins"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20c.2-2.4 1.8-4 4-4.3"/></svg></div><div class="value"><%= referralCount %></div><div class="label">Referrals</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-tab-panel" id="tab-security">
+      <div class="dash-panel">
+        <div class="dash-panel-title">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" style="vertical-align:-2px;margin-right:5px"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Change password</span>
+        </div>
+        <form method="POST" action="/my-profile/password">
+          <div class="field">
+            <label for="current_password">Current password</label>
+            <input type="password" id="current_password" name="current_password" required>
+          </div>
+          <div class="field">
+            <label for="new_password">New password</label>
+            <input type="password" id="new_password" name="new_password" minlength="8" required>
+          </div>
+          <div class="field">
+            <label for="confirm_password">Confirm new password</label>
+            <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Update password</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="profile-tab-panel" id="tab-alerts">
+      <div class="dash-panel">
+        <div class="dash-panel-title"><span>Email alerts</span></div>
+        <p style="margin-top:0">We email you when something needs your attention: a site goes live or fails to build, a free month or renewal is about to end, a bot or site is paused, a domain gets connected, a payment is approved.</p>
+        <form method="POST" action="/my-profile/email-alerts">
+          <label class="alert-switch">
+            <input type="checkbox" name="email_alerts" <%= (user.email_alerts === false || Number(user.email_alerts) === 0) ? '' : 'checked' %>>
+            <span>Send me alert emails</span>
+          </label>
+          <p class="hint">Turning this off only stops alert emails. The bell always shows them, and account emails (verification, password reset) still send.</p>
+          <button type="submit" class="btn btn-primary" style="width:auto;padding:10px 22px;margin-top:6px">Save</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="profile-tab-panel" id="tab-referral">
+      <div class="dash-referral">
+        <div class="dash-panel-title" style="margin-bottom:6px"><span>Referral program</span></div>
+        <p style="margin-bottom:0">Share your link — you and your friend each get <strong style="color:var(--text)"><%= referralBonus %> JC</strong> once they verify their account.</p>
+        <div class="dash-referral-row">
+          <span class="link-text" id="refLink"><%= referralLink %></span>
+          <button class="copy-btn" id="copyRefBtn" type="button">Copy</button>
+        </div>
+      </div>
+      <div class="dash-stat-grid" style="margin-top:20px">
+        <div class="dash-stat-card active"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20c.2-2.4 1.8-4 4-4.3"/></svg></div><div class="value"><%= referralCount %></div><div class="label">People Referred</div></div>
+        <div class="dash-stat-card coins"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.5.6 1.4 1 2.5 1 1.7 0 3-.8 3-2s-1.3-1.7-3-2-3-.8-3-2 1.3-2 3-2c1.1 0 2 .4 2.5 1"/></svg></div><div class="value"><%= referralCoinsEarned %></div><div class="label">JC Earned</div></div>
+        <div class="dash-stat-card total"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg></div><div class="value" style="font-size:16px"><%= level.name %></div><div class="label">Current Level</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  if (location.hash === '#tab-alerts') {      // land on the Alerts tab after saving
+    document.querySelectorAll('.profile-tab-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === 'alerts'); });
+    document.querySelectorAll('.profile-tab-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-alerts'); });
+  }
+  document.querySelectorAll('.profile-tab-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.profile-tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.profile-tab-panel').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  var copyBtn = document.getElementById('copyRefBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var text = document.getElementById('refLink').textContent;
+      navigator.clipboard.writeText(text).then(function () {
+        var original = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(function () { copyBtn.textContent = original; }, 1500);
+      });
+    });
+  }
+  var avatarInput = document.getElementById('avatarInput');
+  if (avatarInput) {
+    avatarInput.addEventListener('change', function () {
+      var file = avatarInput.files[0];
+      if (!file) return;
+      var MAX_BYTES = 1.5 * 1024 * 1024;
+      if (file.size > MAX_BYTES) {
+        alert('That image is ' + (file.size / 1024 / 1024).toFixed(1) + 'MB — please pick one under 1.5MB.');
+        avatarInput.value = '';
+        return;
+      }
+      document.getElementById('avatarForm').submit();
+    });
+  }
+</script>
+<%- include('partials/foot') %>

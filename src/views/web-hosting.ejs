@@ -1,0 +1,138 @@
+<%- include('partials/head') %>
+<div class="dashboard-container">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Web Hosting</h1>
+      </div>
+      <div class="page-header-actions">
+        <% if (githubLogin) { %>
+          <a href="/web-hosting/new" class="btn btn-primary">+ Host a site</a>
+        <% } %>
+      </div>
+    </div>
+    <p style="margin-top:-14px;margin-bottom:20px">Host a website straight from your GitHub repo and get a live link — <b>first <%= cfg.freeDays %> days free</b> for new GitHub accounts, then Pro from <b><%= cfg.proCoins %> hosting coins</b> (≈ $<%= cfg.proUsd %>) a month.</p>
+
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type %>"><%= flash.message %></div>
+    <% } %>
+
+    <% if (!githubLogin) { %>
+      <div class="wh-hero">
+        <div class="wh-hero-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="30" height="30"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        </div>
+        <h3>Continue with GitHub to get started</h3>
+        <p>We'll list your public repositories. Pick one that has an <code>app.json</code>, give it a name, and it goes live with its own URL.</p>
+        <% if (githubEnabled) { %>
+          <a href="/web-hosting/connect" class="btn btn-primary" style="max-width:260px;margin:0 auto">Continue with GitHub</a>
+        <% } else { %>
+          <p class="hint">GitHub sign-in isn't set up on this platform yet.</p>
+        <% } %>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-title">Plans</div>
+        <div class="plan-list">
+          <% plans.forEach(function (p) { %>
+            <div class="plan-row <%= p.available ? '' : 'disabled' %>">
+              <span class="plan-name"><%= p.name %></span>
+              <span class="plan-price">$<%= p.usd %><%= p.id === 'starter' ? ' / month' : '' %></span>
+              <span class="plan-blurb"><%= p.blurb %></span>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    <% } else { %>
+      <div class="wh-connected">
+        <span>Connected to GitHub as <b>@<%= githubLogin %></b> · <b><%= user.hosting_coins %></b> hosting coins · <a href="/topup#hosting">Buy</a></span>
+        <form method="POST" action="/web-hosting/disconnect"><button type="submit" class="wh-link">Disconnect</button></form>
+      </div>
+
+      <% if (!sites.length) { %>
+        <div class="empty-state">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="34" height="34"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
+          <h3>No sites yet</h3>
+          <p>Pick a repo and your site is live in a minute or two.</p>
+          <a href="/web-hosting/new" class="btn btn-primary" style="max-width:220px;margin:0 auto">Host a site</a>
+        </div>
+      <% } %>
+
+      <div class="bot-instance-grid">
+        <% sites.forEach(function (s) { %>
+          <div class="bot-instance-card">
+            <div class="bot-instance-top">
+              <div class="bot-instance-meta">
+                <div class="app-name"><%= s.app_name %></div>
+                <div class="bot-slug"><%= s.github_owner %>/<%= s.github_repo %> · <%= s.branch %></div>
+              </div>
+              <span class="badge badge-<%= s.status %>"><%= s.status %></span>
+            </div>
+
+            <% if (s.status === 'succeeded' && s.heroku_app_url) { %>
+              <div class="alive-line">
+                <span class="alive-dot"></span>
+                <span class="alive-text">Your website is alive on</span>
+                <a class="alive-link" href="<%= s.heroku_app_url %>" target="_blank" rel="noopener"><%= s.heroku_app_url %></a>
+                <button type="button" class="alive-copy" data-copy="<%= s.heroku_app_url %>">Copy</button>
+              </div>
+            <% } %>
+
+            <% if (s.billing && s.status === 'succeeded') { %>
+              <div class="mb-life-note">
+                <% if (s.billing.isFree) { %><b style="color:var(--success)">Free month</b> · <%= s.billing.leftLabel %> left — upgrade to Pro before it ends to keep the site online
+                <% } else { %><b style="color:var(--accent-strong)">Pro</b> · paid for <%= s.billing.leftLabel %> more · renews at <%= cfg.proCoins %> HC / <%= cfg.periodDays %> days<% } %>
+              </div>
+            <% } %>
+            <% if (s.failure_message && s.status !== 'succeeded') { %><p class="bot-instance-failure"><%= s.failure_message %></p><% } %>
+
+            <div class="bot-instance-actions">
+              <% if (s.status === 'succeeded') { %>
+                <% if (s.heroku_app_url) { %><a class="btn btn-primary" href="<%= s.heroku_app_url %>" target="_blank" rel="noopener">Visit site</a><% } %>
+                <a class="btn btn-ghost" href="/web-hosting/site/<%= s.id %>/logs">Logs</a>
+                <form method="POST" action="/web-hosting/site/<%= s.id %>/redeploy" style="display:flex;flex:1"><button class="btn btn-ghost" type="submit" style="width:100%">Rebuild</button></form>
+                <form method="POST" action="/web-hosting/site/<%= s.id %>/stop" style="display:flex;flex:1"><button class="btn btn-ghost mb-btn-warn" type="submit" style="width:100%">Stop</button></form>
+              <% } else if (s.status === 'stopped') { %>
+                <a class="btn btn-ghost" href="/web-hosting/site/<%= s.id %>/logs">Logs</a>
+                <% if (!(s.plan === 'starter' && s.billing && s.billing.expired)) { %>
+                  <form method="POST" action="/web-hosting/site/<%= s.id %>/resume" style="display:flex;flex:1"><button class="btn btn-primary" type="submit" style="width:100%">Resume</button></form>
+                <% } %>
+              <% } else { %>
+                <a class="btn btn-ghost" href="/web-hosting/site/<%= s.id %>" style="flex:1"><%= s.status === 'pending' ? 'View progress' : 'View details' %></a>
+              <% } %>
+              <form method="POST" action="/web-hosting/site/<%= s.id %>/delete" class="confirm-delete" style="display:flex"><button class="btn btn-ghost" type="submit" style="color:var(--danger)">Delete</button></form>
+            </div>
+
+            <% if ((s.status === 'succeeded' || s.status === 'stopped') && (s.plan === 'starter' || (s.billing && s.billing.expired) || s.status === 'stopped')) { %>
+              <div class="wh-upgrade">
+                <div class="wh-upgrade-title"><%= s.plan === 'starter' ? 'Upgrade to Pro' : 'Add more time' %></div>
+                <% [{ id: 'pro1', label: '1 month', coins: cfg.proCoins, usd: cfg.proUsd }, { id: 'pro2', label: '2 months', coins: cfg.proCoins * 2, usd: cfg.proUsd * 2 }].forEach(function (o) { %>
+                  <% if (user.hosting_coins >= o.coins) { %>
+                    <form method="POST" action="/web-hosting/site/<%= s.id %>/upgrade"><input type="hidden" name="plan" value="<%= o.id %>"><button class="btn btn-secondary" type="submit"><%= o.label %> · <%= o.coins %> HC ($<%= o.usd %>)</button></form>
+                  <% } else { %>
+                    <form method="POST" action="/web-hosting/minipay"><input type="hidden" name="plan" value="<%= o.id %>"><button class="btn btn-ghost" type="submit">Pay $<%= o.usd %> with MiniPay (<%= o.coins %> HC)</button></form>
+                  <% } %>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-copy'), old = b.textContent;
+      function done() { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = old; }, 1400); }
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done);
+      else { var i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); done(); }
+    });
+  });
+  document.querySelectorAll('.confirm-delete').forEach(function (f) {
+    f.addEventListener('submit', function (e) { if (!confirm('Delete this site? This cannot be undone.')) e.preventDefault(); });
+  });
+</script>
+<%- include('partials/foot') %>

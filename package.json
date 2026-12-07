@@ -1,0 +1,44 @@
+{
+  "name": "bot-deploy-platform",
+  "version": "2.0.0",
+  "description": "jex-platform \u2014 client portal for deploying WhatsApp bots",
+  "main": "dist/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "heroku-postbuild": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "express-session": "^1.18.0",
+    "multer": "^2.0.0",
+    "nodemailer": "^6.9.14",
+    "pg": "^8.13.0",
+    "sql.js": "^1.12.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "tsx": "^4.19.1",
+    "@types/node": "^20.16.11",
+    "@types/express": "^4.17.21",
+    "@types/express-session": "^1.18.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/multer": "^1.4.12",
+    "@types/nodemailer": "^6.4.16",
+    "@types/pg": "^8.11.10"
+  },
+  "resolutions": {
+    "@types/express-serve-static-core": "^4.19.6"
+  }
+}
